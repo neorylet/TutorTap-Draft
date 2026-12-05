@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../core/theme/app_colors.dart';
 import '../models/tutor_profile.dart';
 import '../providers/catalog_provider.dart';
 import '../routing/app_routes.dart';
@@ -37,12 +38,24 @@ class _BrowseScreenState extends State<BrowseScreen> {
   Widget build(BuildContext context) {
     final CatalogProvider catalog = context.watch<CatalogProvider>();
     final List<String> subjects = catalog.availableSubjects.take(8).toList();
+    final TextTheme text = Theme.of(context).textTheme;
+    final int avgRate = catalog.tutors.isEmpty
+        ? 0
+        : (catalog.tutors.fold<double>(
+                  0,
+                  (double sum, TutorProfile tutor) => sum + tutor.hourlyRate,
+                ) /
+                catalog.tutors.length)
+            .round();
 
     return ScreenScaffold(
       title: 'Find a tutor',
-      subtitle: 'Verified people, clear rates, online sessions.',
+      subtitle: catalog.tutors.isEmpty
+          ? 'Verified people, clear rates, online sessions.'
+          : '${catalog.tutors.length} available this week · avg ₱$avgRate/hr',
       showBack: false,
       body: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
           TextField(
             controller: _searchController,
@@ -72,6 +85,7 @@ class _BrowseScreenState extends State<BrowseScreen> {
                     padding: const EdgeInsets.only(right: 8),
                     child: FilterChipPill(
                       label: subject,
+                      tint: AppColors.subjectTint(subject),
                       selected: catalog.selectedSubjects.contains(subject),
                       onTap: () => catalog.toggleSubject(subject),
                     ),
@@ -86,30 +100,46 @@ class _BrowseScreenState extends State<BrowseScreen> {
               ],
             ),
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 10),
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: <Widget>[
-              Text(
-                '${catalog.tutors.length} tutor${catalog.tutors.length == 1 ? '' : 's'}',
-                style: Theme.of(context).textTheme.labelMedium,
-              ),
-              IconButton(
-                icon: Icon(
-                  catalog.isGridView
-                      ? Icons.list_rounded
-                      : Icons.grid_view_rounded,
+              Expanded(
+                child: Text(
+                  '${catalog.tutors.length} tutor${catalog.tutors.length == 1 ? '' : 's'} match · sorted by rating',
+                  style: text.bodySmall?.copyWith(
+                    fontSize: 11,
+                    color: AppColors.muted,
+                  ),
                 ),
-                onPressed: catalog.toggleViewMode,
+              ),
+              SizedBox(
+                width: 32,
+                height: 32,
+                child: IconButton(
+                  padding: EdgeInsets.zero,
+                  iconSize: 18,
+                  color: AppColors.inkSoft,
+                  icon: Icon(
+                    catalog.isGridView
+                        ? Icons.list_rounded
+                        : Icons.grid_view_rounded,
+                  ),
+                  onPressed: catalog.toggleViewMode,
+                ),
               ),
             ],
           ),
-          const SizedBox(height: 4),
+          const SizedBox(height: 8),
           Expanded(
             child: catalog.isLoading && catalog.tutors.isEmpty
                 ? const Center(child: CircularProgressIndicator())
                 : catalog.tutors.isEmpty
-                    ? const Center(child: Text('No tutors match those filters.'))
+                    ? const EmptyHint(
+                        icon: Icons.search_off_rounded,
+                        title: 'No tutors found',
+                        message: 'Try a different subject or clear your filters.',
+                      )
                     : catalog.isGridView
                         ? GridView.builder(
                             gridDelegate:
@@ -150,9 +180,11 @@ class _BrowseScreenState extends State<BrowseScreen> {
                           ),
           ),
           if (catalog.hasMore)
-            TextButton(
-              onPressed: catalog.isLoading ? null : catalog.loadMore,
-              child: const Text('Load more tutors'),
+            Center(
+              child: TextButton(
+                onPressed: catalog.isLoading ? null : catalog.loadMore,
+                child: const Text('Load more tutors'),
+              ),
             ),
         ],
       ),
