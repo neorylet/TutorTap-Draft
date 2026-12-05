@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../core/theme/app_colors.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
@@ -107,7 +108,7 @@ class _TutorAvailabilityScreenState extends State<TutorAvailabilityScreen> {
                                 Text(
                                   'No course',
                                   style: Theme.of(context).textTheme.bodySmall
-                                      ?.copyWith(color: Colors.grey),
+                                      ?.copyWith(color: AppColors.muted),
                                 ),
                             ],
                           ),

@@ -46,7 +46,7 @@ class RoleSelectScreen extends StatelessWidget {
             Text(
               error,
               style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                color: AppColors.brick,
+                color: AppColors.danger,
               ),
             ),
           ],
@@ -95,10 +95,10 @@ class _RoleCard extends StatelessWidget {
               width: 46,
               height: 46,
               decoration: const BoxDecoration(
-                color: AppColors.emerald,
+                color: AppColors.forest,
                 shape: BoxShape.circle,
               ),
-              child: Icon(icon, color: AppColors.white, size: 22),
+              child: Icon(icon, color: AppColors.card, size: 22),
             ),
             const SizedBox(width: 14),
             Expanded(

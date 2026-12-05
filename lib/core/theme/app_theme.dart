@@ -1,4 +1,5 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import 'app_colors.dart';
@@ -102,16 +103,16 @@ class AppTheme {
       colorScheme: scheme,
       scaffoldBackgroundColor: AppColors.page,
       textTheme: textTheme,
-      appBarTheme: AppBarTheme(
+      appBarTheme: const AppBarTheme(
         backgroundColor: AppColors.transparent,
         foregroundColor: AppColors.ink,
         elevation: 0,
         scrolledUnderElevation: 0,
         centerTitle: true,
-        titleTextStyle: bodyType.copyWith(
-          fontSize: 18,
-          fontWeight: FontWeight.w600,
-          color: AppColors.ink,
+        systemOverlayStyle: SystemUiOverlayStyle(
+          statusBarColor: AppColors.transparent,
+          statusBarIconBrightness: Brightness.dark,
+          statusBarBrightness: Brightness.light,
         ),
       ),
       elevatedButtonTheme: ElevatedButtonThemeData(
@@ -213,6 +214,22 @@ class AppTheme {
           color: AppColors.ink,
         ),
       ),
+      datePickerTheme: DatePickerThemeData(
+        backgroundColor: AppColors.card,
+        headerBackgroundColor: AppColors.forest,
+        headerForegroundColor: AppColors.onForest,
+        dayForegroundColor: WidgetStateProperty.resolveWith((Set<WidgetState> states) {
+          if (states.contains(WidgetState.selected)) return AppColors.onForest;
+          return AppColors.ink;
+        }),
+        todayForegroundColor: WidgetStateProperty.all(AppColors.forest),
+      ),
+      timePickerTheme: const TimePickerThemeData(
+        backgroundColor: AppColors.card,
+        dialHandColor: AppColors.forest,
+        dialBackgroundColor: AppColors.cardAlt,
+        hourMinuteColor: AppColors.forestSoft,
+      ),
       dividerTheme: const DividerThemeData(
         color: AppColors.border,
         thickness: 1,
@@ -227,6 +244,10 @@ class AppTheme {
         ),
         behavior: SnackBarBehavior.floating,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      ),
+      progressIndicatorTheme: const ProgressIndicatorThemeData(
+        color: AppColors.forest,
+        refreshBackgroundColor: AppColors.card,
       ),
       bottomNavigationBarTheme: BottomNavigationBarThemeData(
         backgroundColor: AppColors.card,

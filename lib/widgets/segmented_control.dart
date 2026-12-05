@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 
 import '../core/theme/app_colors.dart';
 
@@ -29,24 +29,21 @@ class SegmentedControl<T> extends StatelessWidget {
             ? const EdgeInsets.symmetric(horizontal: 12)
             : EdgeInsets.zero,
         decoration: BoxDecoration(
-          color: selected ? AppColors.white : AppColors.transparent,
+          color: selected ? AppColors.card : AppColors.transparent,
           borderRadius: BorderRadius.circular(99),
-          boxShadow: selected
-              ? const <BoxShadow>[
-                  BoxShadow(
-                    color: Color(0x14000000),
-                    blurRadius: 4,
-                    offset: Offset(0, 1),
-                  ),
-                ]
-              : null,
+          border: selected
+              ? Border.all(color: AppColors.borderSoft)
+              : Border.all(color: AppColors.transparent),
         ),
         child: Text(
           labelBuilder(item),
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
-          style: Theme.of(context).textTheme.labelMedium
-              ?.copyWith(color: selected ? AppColors.emerald : AppColors.muted),
+          style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                color: selected ? AppColors.forest : AppColors.muted,
+                fontWeight: FontWeight.w600,
+                fontSize: 11,
+              ),
         ),
       ),
     );
@@ -61,7 +58,7 @@ class SegmentedControl<T> extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(4),
       decoration: BoxDecoration(
-        color: AppColors.sage,
+        color: AppColors.cardAlt,
         border: Border.all(color: AppColors.border),
         borderRadius: BorderRadius.circular(99),
       ),

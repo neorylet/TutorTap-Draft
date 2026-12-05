@@ -1,4 +1,4 @@
-import 'dart:math' as math;
+﻿import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
@@ -80,7 +80,7 @@ class _FindTutorArtState extends State<_FindTutorArt>
           gradient: LinearGradient(
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
-            colors: <Color>[AppColors.mint, AppColors.paper],
+            colors: <Color>[AppColors.forestSoft, AppColors.page],
           ),
         ),
         child: Stack(
@@ -123,12 +123,12 @@ class _TutorPreviewCard extends StatelessWidget {
       width: 244,
       padding: const EdgeInsets.all(AppSpacing.lg),
       decoration: BoxDecoration(
-        color: AppColors.white,
+        color: AppColors.card,
         borderRadius: BorderRadius.circular(AppRadius.lg),
         border: Border.all(color: AppColors.border),
         boxShadow: const <BoxShadow>[
           BoxShadow(
-            color: Color(0x1412372A),
+            color: AppColors.borderSoft,
             blurRadius: 28,
             offset: Offset(0, 12),
           ),
@@ -145,13 +145,13 @@ class _TutorPreviewCard extends StatelessWidget {
                 height: 44,
                 alignment: Alignment.center,
                 decoration: const BoxDecoration(
-                  color: AppColors.sage,
+                  color: AppColors.cardAlt,
                   shape: BoxShape.circle,
                 ),
                 child: Text(
                   'AR',
                   style: text.labelLarge?.copyWith(
-                    color: AppColors.emerald,
+                    color: AppColors.forest,
                     fontWeight: FontWeight.w700,
                   ),
                 ),
@@ -170,7 +170,7 @@ class _TutorPreviewCard extends StatelessWidget {
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      'Algebra · ★ 4.9',
+                      'Algebra Â· â˜… 4.9',
                       style: text.bodySmall?.copyWith(color: AppColors.muted),
                     ),
                   ],
@@ -182,9 +182,9 @@ class _TutorPreviewCard extends StatelessWidget {
           Row(
             children: <Widget>[
               Text(
-                '₱450 / hour',
+                'â‚±450 / hour',
                 style: text.titleMedium?.copyWith(
-                  color: AppColors.emerald,
+                  color: AppColors.forest,
                   fontWeight: FontWeight.w700,
                 ),
               ),
@@ -195,7 +195,7 @@ class _TutorPreviewCard extends StatelessWidget {
                   vertical: 4,
                 ),
                 decoration: BoxDecoration(
-                  color: AppColors.sage,
+                  color: AppColors.cardAlt,
                   borderRadius: BorderRadius.circular(AppRadius.pill),
                 ),
                 child: Text(
@@ -210,3 +210,4 @@ class _TutorPreviewCard extends StatelessWidget {
     );
   }
 }
+

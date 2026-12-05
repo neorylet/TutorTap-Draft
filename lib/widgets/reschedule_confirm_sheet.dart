@@ -200,7 +200,7 @@ class _RescheduleConfirmSheetState extends State<_RescheduleConfirmSheet> {
                     height: 20,
                     child: CircularProgressIndicator(
                       strokeWidth: 2,
-                      color: AppColors.emerald,
+                      color: AppColors.forest,
                     ),
                   ),
               ],

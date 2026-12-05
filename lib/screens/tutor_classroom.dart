@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../core/theme/app_colors.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -79,7 +80,7 @@ class _SessionTile extends StatelessWidget {
                 : Icons.schedule_outlined,
             color: entry.isBooked
                 ? Theme.of(context).colorScheme.primary
-                : Colors.green,
+                : AppColors.forest,
           ),
           const SizedBox(width: 12),
           Expanded(
@@ -101,7 +102,7 @@ class _SessionTile extends StatelessWidget {
                   style: Theme.of(context).textTheme.bodySmall?.copyWith(
                     color: entry.isBooked
                         ? Theme.of(context).colorScheme.primary
-                        : Colors.green,
+                        : AppColors.forest,
                   ),
                 ),
               ],
@@ -605,7 +606,7 @@ class _TutorClassroomScreenState extends State<TutorClassroomScreen> {
           Text(
             'Add availability to see your sessions here.',
             textAlign: TextAlign.center,
-            style: TextStyle(fontSize: 12, color: Colors.grey),
+            style: TextStyle(fontSize: 12, color: AppColors.muted),
           ),
         ],
       );

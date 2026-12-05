@@ -25,14 +25,14 @@ class StarRating extends StatelessWidget {
             Icon(
               star <= filled ? Icons.star : Icons.star_border,
               size: size,
-              color: AppColors.amber,
+              color: AppColors.ochre,
             )
           else
             IconButton(
               icon: Icon(
                 star <= filled ? Icons.star : Icons.star_border,
                 size: size,
-                color: AppColors.amber,
+                color: AppColors.ochre,
               ),
               padding: EdgeInsets.zero,
               constraints: const BoxConstraints(),

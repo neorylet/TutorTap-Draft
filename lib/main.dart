@@ -1,7 +1,8 @@
-import 'package:firebase_core/firebase_core.dart';
+﻿import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import 'core/theme/app_colors.dart';
 import 'core/theme/app_theme.dart';
 import 'providers/auth_provider.dart';
 import 'providers/booking_provider.dart';
@@ -95,17 +96,18 @@ class FirebaseErrorScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return MaterialApp(
       home: Scaffold(
+        backgroundColor: AppColors.page,
         body: Center(
           child: Padding(
             padding: const EdgeInsets.all(24.0),
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                const Icon(Icons.error_outline, color: Colors.red, size: 64),
+                const Icon(Icons.error_outline, color: AppColors.danger, size: 64),
                 const SizedBox(height: 16),
                 const Text(
                   'Firebase Initialization Failed',
-                  style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+                  style: TextStyle(fontSize: 20, fontWeight: FontWeight.w600),
                   textAlign: TextAlign.center,
                 ),
                 const SizedBox(height: 16),
@@ -117,7 +119,7 @@ class FirebaseErrorScreen extends StatelessWidget {
                 const SizedBox(height: 24),
                 const Text(
                   'Please check your google-services.json configuration and try again.',
-                  style: TextStyle(fontSize: 12, color: Colors.grey),
+                  style: TextStyle(fontSize: 12, color: AppColors.muted),
                   textAlign: TextAlign.center,
                 ),
               ],

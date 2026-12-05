@@ -95,7 +95,7 @@ class _BookingArtState extends State<_BookingArt>
                       vertical: AppSpacing.sm,
                     ),
                     decoration: BoxDecoration(
-                      color: i == 2 ? AppColors.sage : AppColors.white,
+                      color: i == 2 ? AppColors.cardAlt : AppColors.card,
                       border: Border.all(color: AppColors.border),
                       borderRadius: BorderRadius.circular(AppRadius.pill),
                     ),
@@ -123,16 +123,16 @@ class _BookingArtState extends State<_BookingArt>
                     height: 40,
                     alignment: Alignment.center,
                     decoration: BoxDecoration(
-                      color: i <= step ? AppColors.emerald : AppColors.white,
+                      color: i <= step ? AppColors.forest : AppColors.card,
                       border: Border.all(
-                        color: i <= step ? AppColors.emerald : AppColors.border,
+                        color: i <= step ? AppColors.forest : AppColors.border,
                       ),
                       borderRadius: BorderRadius.circular(AppRadius.pill),
                     ),
                     child: Text(
                       _slots[i],
                       style: text.labelMedium?.copyWith(
-                        color: i <= step ? AppColors.white : AppColors.ink,
+                        color: i <= step ? AppColors.card : AppColors.ink,
                         fontWeight: FontWeight.w600,
                       ),
                     ),
@@ -153,7 +153,7 @@ class _BookingArtState extends State<_BookingArt>
                       vertical: AppSpacing.xs,
                     ),
                     decoration: BoxDecoration(
-                      color: AppColors.pistachio,
+                      color: AppColors.ochreSoft,
                       borderRadius: BorderRadius.circular(AppRadius.pill),
                     ),
                     child: Row(

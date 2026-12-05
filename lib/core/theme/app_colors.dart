@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 
 class SubjectTint {
   const SubjectTint({required this.bg, required this.fg});
@@ -38,7 +38,7 @@ abstract final class AppColors {
   static const Color warning = ochre;
   static const Color warningSoft = ochreSoft;
 
-  static const Color transparent = Colors.transparent;
+  static const Color transparent = Color(0x00000000);
 
   static const SubjectTint _neutralTint = SubjectTint(bg: cardAlt, fg: inkSoft);
 
@@ -65,28 +65,4 @@ abstract final class AppColors {
     }
     return _neutralTint;
   }
-
-  // TODO(commit 7): delete aliases
-  @Deprecated('Use AppColors.page')
-  static const Color paper = page;
-  @Deprecated('Use AppColors.card')
-  static const Color white = card;
-  @Deprecated('Use AppColors.forest')
-  static const Color emerald = forest;
-  @Deprecated('Use AppColors.onForest')
-  static const Color onAccent = onForest;
-  @Deprecated('Use AppColors.ochre')
-  static const Color amber = ochre;
-  @Deprecated('Use AppColors.danger')
-  static const Color brick = danger;
-  @Deprecated('Use AppColors.forestSoft')
-  static const Color sage = forestSoft;
-  @Deprecated('Use AppColors.cardAlt')
-  static const Color mint = cardAlt;
-  @Deprecated('Use AppColors.ochreSoft')
-  static const Color pistachio = ochreSoft;
-  @Deprecated('Use AppColors.warningSoft')
-  static const Color amberBg = ochreSoft;
-  @Deprecated('Use AppColors.dangerSoft')
-  static const Color brickBg = dangerSoft;
 }

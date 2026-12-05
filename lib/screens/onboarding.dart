@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 
 import '../core/constants/app_constants.dart';
 import '../routing/app_routes.dart';
@@ -10,8 +10,8 @@ class OnboardingScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final TextTheme text = Theme.of(context).textTheme;
     return Scaffold(
-      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       body: SafeArea(
         child: Padding(
           padding: const EdgeInsets.all(24),
@@ -25,27 +25,22 @@ class OnboardingScreen extends StatelessWidget {
                 caption: 'Learning that fits around you',
               ),
               const SizedBox(height: 28),
-              Text(
-                'Learn with people who care.',
-                style: Theme.of(context).textTheme.displaySmall,
-              ),
+              Text('Learn with people who care.', style: text.headlineLarge),
               const SizedBox(height: 10),
               Text(
                 'Find a verified tutor, book a slot, and keep everything in one calm place.',
-                style: Theme.of(context).textTheme.bodyMedium,
+                style: text.bodyLarge,
               ),
               const Spacer(),
               PillButton(
                 label: 'Get started',
-                onPressed: () =>
-                    Navigator.of(context).pushNamed(AppRoutes.auth),
+                onPressed: () => Navigator.of(context).pushNamed(AppRoutes.auth),
               ),
               const SizedBox(height: 10),
               PillButton(
                 label: 'Sign in instead',
                 variant: PillButtonVariant.secondary,
-                onPressed: () =>
-                    Navigator.of(context).pushNamed(AppRoutes.auth),
+                onPressed: () => Navigator.of(context).pushNamed(AppRoutes.auth),
               ),
             ],
           ),

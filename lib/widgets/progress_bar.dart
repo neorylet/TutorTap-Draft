@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 
 import '../core/theme/app_colors.dart';
 
@@ -38,8 +38,8 @@ class ProgressBar extends StatelessWidget {
           child: LinearProgressIndicator(
             value: progress,
             minHeight: 7,
-            backgroundColor: AppColors.sage,
-            color: AppColors.emerald,
+            backgroundColor: AppColors.cardAlt,
+            color: AppColors.forest,
           ),
         ),
       ],

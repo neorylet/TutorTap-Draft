@@ -1,6 +1,7 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../core/theme/app_colors.dart';
 import '../models/app_user.dart';
 import '../providers/auth_provider.dart';
 import 'screen_scaffold.dart';
@@ -17,6 +18,7 @@ class StudentProfileScreen extends StatelessWidget {
     final String displayName = user?.displayName ?? 'Student';
     final String email = user?.email ?? '';
     final String initials = _getInitials(displayName, email);
+    final TextTheme text = Theme.of(context).textTheme;
 
     return ScreenScaffold(
       title: 'Profile',
@@ -30,13 +32,13 @@ class StudentProfileScreen extends StatelessWidget {
             Center(
               child: CircleAvatar(
                 radius: 48,
-                backgroundColor: Theme.of(context).colorScheme.primaryContainer,
+                backgroundColor: AppColors.forestSoft,
                 child: Text(
                   initials,
-                  style: TextStyle(
-                    fontSize: 32,
-                    fontWeight: FontWeight.bold,
-                    color: Theme.of(context).colorScheme.onPrimaryContainer,
+                  style: text.headlineLarge?.copyWith(
+                    fontSize: 28,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.forest,
                   ),
                 ),
               ),
@@ -44,15 +46,13 @@ class StudentProfileScreen extends StatelessWidget {
             const SizedBox(height: 24),
             Text(
               displayName,
-              style: Theme.of(context).textTheme.titleLarge,
+              style: text.titleLarge?.copyWith(color: AppColors.ink),
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: 8),
             Text(
               email,
-              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                color: Theme.of(context).colorScheme.onSurfaceVariant,
-              ),
+              style: text.bodyMedium?.copyWith(color: AppColors.muted),
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: 48),
@@ -61,7 +61,8 @@ class StudentProfileScreen extends StatelessWidget {
               label: const Text('Sign out'),
               onPressed: () => context.read<AuthProvider>().signOut(),
               style: OutlinedButton.styleFrom(
-                foregroundColor: Theme.of(context).colorScheme.error,
+                foregroundColor: AppColors.danger,
+                side: const BorderSide(color: AppColors.danger),
               ),
             ),
           ],

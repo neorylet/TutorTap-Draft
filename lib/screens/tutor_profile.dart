@@ -290,7 +290,7 @@ class _TutorProfileScreenState extends State<TutorProfileScreen> {
       children: <Widget>[
         CircleAvatar(
           radius: 32,
-          backgroundColor: AppColors.mint,
+          backgroundColor: AppColors.forestSoft,
           child: (tutor.avatarUrl ?? '').isEmpty
               ? Text(
                   tutor.initials,

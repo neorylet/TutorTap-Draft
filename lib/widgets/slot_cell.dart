@@ -1,8 +1,6 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 
 import '../core/theme/app_colors.dart';
-
-enum SlotCellState { available, selected, locked, taken }
 
 class SlotCell extends StatelessWidget {
   const SlotCell({
@@ -22,22 +20,22 @@ class SlotCell extends StatelessWidget {
   Widget build(BuildContext context) {
     final (Color background, Color foreground, Color border) = switch (state) {
       SlotCellState.available => (
-        AppColors.white,
-        AppColors.forest,
-        AppColors.mint,
+        AppColors.card,
+        AppColors.ink,
+        AppColors.border,
       ),
       SlotCellState.selected => (
-        AppColors.emerald,
-        AppColors.white,
-        AppColors.emerald,
+        AppColors.forest,
+        AppColors.onForest,
+        AppColors.forest,
       ),
       SlotCellState.locked => (
-        AppColors.amberBg,
-        const Color(0xFF80500E),
-        AppColors.amber,
+        AppColors.ochreSoft,
+        AppColors.ochre,
+        AppColors.ochre,
       ),
       SlotCellState.taken => (
-        AppColors.sage,
+        AppColors.cardAlt,
         AppColors.muted,
         AppColors.border,
       ),
@@ -84,3 +82,5 @@ class SlotCell extends StatelessWidget {
     );
   }
 }
+
+enum SlotCellState { available, selected, locked, taken }

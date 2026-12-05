@@ -1,12 +1,12 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../core/theme/app_colors.dart';
 import '../models/exam.dart';
 import '../models/question.dart';
 import '../providers/classroom_provider.dart';
 import '../widgets/due_date_tile.dart';
 import 'screen_scaffold.dart';
-
 class CreateExamScreen extends StatefulWidget {
   const CreateExamScreen({
     super.key,
@@ -307,7 +307,7 @@ class _QuestionCard extends StatelessWidget {
                     IconButton(
                       icon: Icon(
                         isSelected ? Icons.check_circle : Icons.circle_outlined,
-                        color: isSelected ? Colors.green : null,
+                        color: isSelected ? AppColors.forest : null,
                       ),
                       onPressed: () => onCorrectChanged(optionIndex),
                       tooltip: 'Mark as correct',
@@ -318,7 +318,7 @@ class _QuestionCard extends StatelessWidget {
                         decoration: InputDecoration(
                           labelText: 'Option ${optionIndex + 1}',
                           border: const OutlineInputBorder(),
-                          suffixText: isSelected ? ' ✓' : null,
+                          suffixText: isSelected ? ' âœ“' : null,
                         ),
                         onChanged: (_) => onTextChanged(),
                       ),
@@ -333,3 +333,5 @@ class _QuestionCard extends StatelessWidget {
     );
   }
 }
+
+

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:lottie/lottie.dart';
 
 import '../core/theme/app_colors.dart';
@@ -26,8 +26,8 @@ class LottieSlot extends StatelessWidget {
       width: double.infinity,
       height: height,
       decoration: BoxDecoration(
-        color: AppColors.sage,
-        border: Border.all(color: AppColors.emerald, width: 1.5),
+        color: AppColors.cardAlt,
+        border: Border.all(color: AppColors.border),
         borderRadius: BorderRadius.circular(18),
       ),
       child: Lottie.asset(
@@ -50,10 +50,10 @@ class LottieSlot extends StatelessWidget {
           width: compact ? 34 : 42,
           height: compact ? 34 : 42,
           decoration: const BoxDecoration(
-            color: AppColors.emerald,
+            color: AppColors.forest,
             shape: BoxShape.circle,
           ),
-          child: const Icon(Icons.auto_awesome, color: AppColors.white, size: 20),
+          child: const Icon(Icons.auto_awesome, color: AppColors.onForest, size: 20),
         ),
         if (!compact) ...<Widget>[
           const SizedBox(height: 12),

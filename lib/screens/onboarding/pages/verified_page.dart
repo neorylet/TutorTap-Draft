@@ -134,7 +134,7 @@ class _VerifiedArtState extends State<_VerifiedArt>
                                 child: const Icon(
                                   Icons.check_circle_rounded,
                                   size: 17,
-                                  color: AppColors.emerald,
+                                  color: AppColors.forest,
                                 ),
                               ),
                               const SizedBox(width: AppSpacing.sm),
@@ -186,10 +186,10 @@ class _ShieldPainter extends CustomPainter {
       Paint()
         ..style = PaintingStyle.stroke
         ..strokeWidth = 2.5
-        ..color = AppColors.emerald.withAlpha(((1 - ring) * 60).round()),
+        ..color = AppColors.forest.withAlpha(((1 - ring) * 60).round()),
     );
 
-    canvas.drawPath(shield, Paint()..color = AppColors.white);
+    canvas.drawPath(shield, Paint()..color = AppColors.card);
     canvas.drawPath(
       shield,
       Paint()
@@ -215,7 +215,7 @@ class _ShieldPainter extends CustomPainter {
         ..strokeWidth = 6
         ..strokeCap = StrokeCap.round
         ..strokeJoin = StrokeJoin.round
-        ..color = AppColors.emerald,
+        ..color = AppColors.forest,
     );
   }
 

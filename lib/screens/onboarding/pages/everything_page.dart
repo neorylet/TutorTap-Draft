@@ -1,4 +1,4 @@
-import 'dart:math' as math;
+﻿import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
@@ -40,19 +40,19 @@ class _EverythingArtState extends State<_EverythingArt>
       icon: Icons.assignment_outlined,
       title: 'Assignments',
       meta: '2 due this week',
-      tint: AppColors.sage,
+      tint: AppColors.cardAlt,
     ),
     _MiniCardSpec(
       icon: Icons.quiz_outlined,
       title: 'Quizzes',
       meta: '3 ready to take',
-      tint: AppColors.mint,
+      tint: AppColors.forestSoft,
     ),
     _MiniCardSpec(
       icon: Icons.style_outlined,
       title: 'Flashcards',
       meta: '12 cards to review',
-      tint: AppColors.pistachio,
+      tint: AppColors.ochreSoft,
     ),
   ];
 
@@ -145,12 +145,12 @@ class _MiniCard extends StatelessWidget {
       width: 286,
       padding: const EdgeInsets.all(AppSpacing.md),
       decoration: BoxDecoration(
-        color: AppColors.white,
+        color: AppColors.card,
         borderRadius: BorderRadius.circular(AppRadius.lg),
         border: Border.all(color: AppColors.border),
         boxShadow: const <BoxShadow>[
           BoxShadow(
-            color: Color(0x1012372A),
+            color: AppColors.borderSoft,
             blurRadius: 20,
             offset: Offset(0, 8),
           ),
@@ -212,3 +212,4 @@ class _MiniCardSpec {
   final String meta;
   final Color tint;
 }
+

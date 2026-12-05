@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 
 import '../core/theme/app_colors.dart';
 
@@ -21,12 +21,13 @@ class MeetingLinkBox extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(10),
       decoration: BoxDecoration(
-        color: AppColors.sage,
+        color: AppColors.forestSoft,
         borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: AppColors.borderSoft),
       ),
       child: Row(
         children: <Widget>[
-          const Icon(Icons.videocam_outlined, color: AppColors.emerald, size: 18),
+          const Icon(Icons.videocam_outlined, color: AppColors.forest, size: 18),
           const SizedBox(width: 8),
           Expanded(
             child: Column(
@@ -36,7 +37,7 @@ class MeetingLinkBox extends StatelessWidget {
                   link.isEmpty ? (room ?? 'Online session') : link,
                   overflow: TextOverflow.ellipsis,
                   style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    color: AppColors.forest,
+                    color: AppColors.ink,
                     fontSize: 11,
                   ),
                 ),

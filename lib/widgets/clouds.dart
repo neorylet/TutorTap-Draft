@@ -1,4 +1,5 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
+import '../core/theme/app_colors.dart';
 
 class Clouds extends StatefulWidget {
   const Clouds({super.key, this.height = 260, this.opacity = 1.0});
@@ -87,7 +88,7 @@ class _CloudPainter extends CustomPainter {
 
   void _paintCloud(Canvas canvas, Offset origin, _CloudSpec c) {
     final Paint paint = Paint()
-      ..color = Colors.white.withAlpha((c.alpha * opacity * 255).round())
+      ..color = AppColors.card.withValues(alpha: c.alpha * opacity)
       ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 7);
 
     final double h = c.h;

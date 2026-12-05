@@ -432,7 +432,7 @@ class _TutorProfileVerificationScreenState
         children: <Widget>[
           CircleAvatar(
             radius: 34,
-            backgroundColor: AppColors.mint,
+            backgroundColor: AppColors.forestSoft,
             backgroundImage:
                 (_avatarUrl ?? '').isNotEmpty ? NetworkImage(_avatarUrl!) : null,
             child: (_avatarUrl ?? '').isEmpty

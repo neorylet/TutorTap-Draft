@@ -1,5 +1,6 @@
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+import '../core/theme/app_colors.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
@@ -123,7 +124,7 @@ class ModulePreviewScreen extends StatelessWidget {
                       if (live.files.isEmpty)
                         const Text(
                           'No documents attached',
-                          style: TextStyle(color: Colors.grey),
+                          style: TextStyle(color: AppColors.muted),
                         )
                       else
                         ...live.files.map(
@@ -177,7 +178,7 @@ class ModulePreviewScreen extends StatelessWidget {
                         Text(
                           'Maximum ${ClassroomProvider.maxModuleFiles} documents per module',
                           style: Theme.of(context).textTheme.bodySmall
-                              ?.copyWith(color: Colors.grey),
+                              ?.copyWith(color: AppColors.muted),
                         ),
                     ],
                   ),
@@ -220,7 +221,7 @@ class ModulePreviewScreen extends StatelessWidget {
                       ] else
                         const Text(
                           'No quiz attached',
-                          style: TextStyle(color: Colors.grey),
+                          style: TextStyle(color: AppColors.muted),
                         ),
                     ],
                   ),

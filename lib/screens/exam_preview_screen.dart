@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../core/theme/app_colors.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
@@ -66,7 +67,7 @@ class ExamPreviewScreen extends StatelessWidget {
                     SizedBox(height: 4),
                     Text(
                       'Shows this quiz at the end of the module.',
-                      style: TextStyle(fontSize: 12, color: Colors.grey),
+                      style: TextStyle(fontSize: 12, color: AppColors.muted),
                     ),
                   ],
                 ),
@@ -143,7 +144,7 @@ class ExamPreviewScreen extends StatelessWidget {
                               isCorrect
                                   ? Icons.check_circle
                                   : Icons.circle_outlined,
-                              color: isCorrect ? Colors.green : Colors.grey,
+                              color: isCorrect ? AppColors.forest : AppColors.muted,
                               size: 20,
                             ),
                             const SizedBox(width: 8),
@@ -163,7 +164,7 @@ class ExamPreviewScreen extends StatelessWidget {
                                 child: Text(
                                   'Correct answer',
                                   style: TextStyle(
-                                    color: Colors.green,
+                                    color: AppColors.forest,
                                     fontSize: 12,
                                     fontStyle: FontStyle.italic,
                                   ),
