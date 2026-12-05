@@ -24,7 +24,7 @@ class ScreenScaffold extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.paper,
+      backgroundColor: AppColors.page,
       appBar: CustomAppBar(
         title: title,
         subtitle: subtitle,
@@ -43,7 +43,7 @@ class SectionCard extends StatelessWidget {
   const SectionCard({
     super.key,
     required this.child,
-    this.padding = const EdgeInsets.all(14),
+    this.padding = const EdgeInsets.symmetric(horizontal: 11, vertical: 12),
   });
 
   final Widget child;
@@ -55,7 +55,7 @@ class SectionCard extends StatelessWidget {
       width: double.infinity,
       padding: padding,
       decoration: BoxDecoration(
-        color: AppColors.white,
+        color: AppColors.card,
         border: Border.all(color: AppColors.border),
         borderRadius: BorderRadius.circular(16),
       ),
@@ -64,24 +64,94 @@ class SectionCard extends StatelessWidget {
   }
 }
 
-class EmptyHint extends StatelessWidget {
-  const EmptyHint({super.key, required this.message, this.icon = Icons.inbox_outlined});
+class CardRow extends StatelessWidget {
+  const CardRow({
+    super.key,
+    required this.label,
+    this.value,
+    this.trailing,
+    this.showDivider = true,
+  });
 
-  final String message;
-  final IconData icon;
+  final String label;
+  final String? value;
+  final Widget? trailing;
+  final bool showDivider;
 
   @override
   Widget build(BuildContext context) {
+    final TextTheme text = Theme.of(context).textTheme;
+    return Container(
+      padding: const EdgeInsets.symmetric(vertical: 10),
+      decoration: BoxDecoration(
+        border: showDivider
+            ? const Border(bottom: BorderSide(color: AppColors.borderSoft))
+            : null,
+      ),
+      child: Row(
+        children: <Widget>[
+          Expanded(
+            child: Text(
+              label,
+              style: text.bodySmall?.copyWith(color: AppColors.muted),
+            ),
+          ),
+          if (value != null)
+            Text(
+              value!,
+              style: text.bodyMedium?.copyWith(
+                color: AppColors.ink,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ?trailing,
+        ],
+      ),
+    );
+  }
+}
+
+class EmptyHint extends StatelessWidget {
+  const EmptyHint({
+    super.key,
+    required this.message,
+    this.icon = Icons.inbox_outlined,
+    this.title,
+  });
+
+  final String message;
+  final IconData icon;
+  final String? title;
+
+  @override
+  Widget build(BuildContext context) {
+    final TextTheme text = Theme.of(context).textTheme;
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 28),
       child: Column(
         children: <Widget>[
-          Icon(icon, size: 34, color: AppColors.muted),
-          const SizedBox(height: 10),
+          Container(
+            width: 56,
+            height: 56,
+            decoration: const BoxDecoration(
+              color: AppColors.cardAlt,
+              shape: BoxShape.circle,
+            ),
+            child: Icon(icon, size: 26, color: AppColors.inkSoft),
+          ),
+          const SizedBox(height: 12),
+          if (title != null) ...<Widget>[
+            Text(
+              title!,
+              textAlign: TextAlign.center,
+              style: text.titleMedium?.copyWith(color: AppColors.ink),
+            ),
+            const SizedBox(height: 4),
+          ],
           Text(
             message,
             textAlign: TextAlign.center,
-            style: Theme.of(context).textTheme.bodySmall,
+            style: text.bodySmall?.copyWith(color: AppColors.muted),
           ),
         ],
       ),

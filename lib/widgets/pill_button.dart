@@ -12,7 +12,7 @@ class PillButton extends StatelessWidget {
     this.variant = PillButtonVariant.primary,
     this.icon,
     this.expanded = true,
-    this.minHeight = 52,
+    this.minHeight = 46,
   });
 
   final String label;
@@ -26,24 +26,24 @@ class PillButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final (Color background, Color foreground, BorderSide side) = switch (variant) {
       PillButtonVariant.primary => (
-        AppColors.emerald,
-        AppColors.white,
+        AppColors.forest,
+        AppColors.onForest,
         BorderSide.none,
       ),
       PillButtonVariant.secondary => (
-        AppColors.transparent,
-        AppColors.emerald,
-        const BorderSide(color: AppColors.emerald),
+        AppColors.card,
+        AppColors.forest,
+        const BorderSide(color: AppColors.border),
       ),
       PillButtonVariant.text => (
         AppColors.transparent,
-        AppColors.emerald,
+        AppColors.forest,
         BorderSide.none,
       ),
       PillButtonVariant.amber => (
-        AppColors.amberBg,
-        const Color(0xFF7B4E12),
-        const BorderSide(color: AppColors.amber),
+        AppColors.ochreSoft,
+        AppColors.ochre,
+        const BorderSide(color: AppColors.ochre),
       ),
     };
 
@@ -54,14 +54,17 @@ class PillButton extends StatelessWidget {
         style: ElevatedButton.styleFrom(
           backgroundColor: background,
           foregroundColor: foreground,
-          disabledBackgroundColor: AppColors.sage,
+          disabledBackgroundColor: AppColors.cardAlt,
           disabledForegroundColor: AppColors.muted,
           elevation: 0,
           side: side,
           minimumSize: Size(0, minHeight),
           shape: const StadiumBorder(),
           padding: const EdgeInsets.symmetric(horizontal: 18),
-          textStyle: Theme.of(context).textTheme.labelLarge,
+          textStyle: Theme.of(context).textTheme.labelLarge?.copyWith(
+                fontWeight: FontWeight.w600,
+                color: foreground,
+              ),
         ),
         child: Row(
           mainAxisSize: expanded ? MainAxisSize.max : MainAxisSize.min,

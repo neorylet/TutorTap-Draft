@@ -10,19 +10,22 @@ class AppTheme {
     final TextStyle bodyType = GoogleFonts.dmSans();
     final TextStyle displayType = GoogleFonts.fraunces();
 
-    final ColorScheme scheme = ColorScheme.light(
-      primary: AppColors.emerald,
-      onPrimary: AppColors.white,
-      primaryContainer: AppColors.mint,
+    final ColorScheme scheme = ColorScheme.fromSeed(
+      seedColor: AppColors.forest,
+      brightness: Brightness.light,
+    ).copyWith(
+      primary: AppColors.forest,
+      onPrimary: AppColors.onForest,
+      primaryContainer: AppColors.forestSoft,
       onPrimaryContainer: AppColors.forest,
-      secondary: AppColors.pistachio,
-      onSecondary: AppColors.forest,
-      surface: AppColors.white,
-      onSurface: AppColors.forest,
-      surfaceContainerHighest: AppColors.sage,
+      secondary: AppColors.ochre,
+      onSecondary: AppColors.onForest,
+      surface: AppColors.card,
+      onSurface: AppColors.ink,
+      surfaceContainerHighest: AppColors.cardAlt,
       outline: AppColors.border,
-      error: AppColors.brick,
-      onError: AppColors.white,
+      error: AppColors.danger,
+      onError: AppColors.onForest,
     );
 
     final TextTheme textTheme = TextTheme(
@@ -30,126 +33,185 @@ class AppTheme {
         fontSize: 32,
         fontWeight: FontWeight.w600,
         letterSpacing: -0.5,
-        color: AppColors.forest,
+        color: AppColors.ink,
       ),
-      headlineLarge: displayType.copyWith(
-        fontSize: 28,
+      headlineLarge: bodyType.copyWith(
+        fontSize: 26,
         fontWeight: FontWeight.w600,
-        letterSpacing: -0.4,
-        color: AppColors.forest,
+        color: AppColors.ink,
       ),
-      headlineMedium: displayType.copyWith(
+      headlineMedium: bodyType.copyWith(
         fontSize: 20,
         fontWeight: FontWeight.w600,
-        color: AppColors.forest,
+        color: AppColors.ink,
       ),
-      headlineSmall: displayType.copyWith(
+      headlineSmall: bodyType.copyWith(
         fontSize: 16,
         fontWeight: FontWeight.w600,
-        color: AppColors.forest,
+        color: AppColors.ink,
       ),
       titleLarge: bodyType.copyWith(
         fontSize: 16,
-        fontWeight: FontWeight.w700,
-        color: AppColors.forest,
+        fontWeight: FontWeight.w600,
+        color: AppColors.ink,
       ),
       titleMedium: bodyType.copyWith(
-        fontSize: 14,
-        fontWeight: FontWeight.w700,
-        color: AppColors.forest,
+        fontSize: 15,
+        fontWeight: FontWeight.w600,
+        color: AppColors.ink,
       ),
       bodyLarge: bodyType.copyWith(
         fontSize: 14,
-        height: 1.55,
-        color: AppColors.forest,
+        fontWeight: FontWeight.w400,
+        height: 1.45,
+        color: AppColors.ink,
       ),
       bodyMedium: bodyType.copyWith(
         fontSize: 13,
-        height: 1.5,
-        color: AppColors.forest,
+        fontWeight: FontWeight.w400,
+        height: 1.45,
+        color: AppColors.ink,
       ),
       bodySmall: bodyType.copyWith(
         fontSize: 11,
+        fontWeight: FontWeight.w400,
         height: 1.4,
         color: AppColors.muted,
       ),
       labelLarge: bodyType.copyWith(
         fontSize: 14,
-        fontWeight: FontWeight.w700,
-        color: AppColors.emerald,
+        fontWeight: FontWeight.w600,
+        color: AppColors.forest,
       ),
       labelMedium: bodyType.copyWith(
         fontSize: 12,
         fontWeight: FontWeight.w600,
-        color: AppColors.emerald,
+        color: AppColors.forest,
       ),
       labelSmall: bodyType.copyWith(
-        fontSize: 10,
-        fontWeight: FontWeight.w700,
+        fontSize: 11,
+        fontWeight: FontWeight.w400,
         color: AppColors.muted,
       ),
     );
 
+    final BorderSide hairline = const BorderSide(color: AppColors.border);
+
     return ThemeData(
       useMaterial3: true,
       colorScheme: scheme,
-      scaffoldBackgroundColor: AppColors.paper,
+      scaffoldBackgroundColor: AppColors.page,
       textTheme: textTheme,
       appBarTheme: AppBarTheme(
-        backgroundColor: AppColors.paper,
-        foregroundColor: AppColors.forest,
+        backgroundColor: AppColors.transparent,
+        foregroundColor: AppColors.ink,
         elevation: 0,
         scrolledUnderElevation: 0,
         centerTitle: true,
         titleTextStyle: bodyType.copyWith(
-          fontSize: 16,
-          fontWeight: FontWeight.w700,
-          color: AppColors.forest,
+          fontSize: 18,
+          fontWeight: FontWeight.w600,
+          color: AppColors.ink,
+        ),
+      ),
+      elevatedButtonTheme: ElevatedButtonThemeData(
+        style: ElevatedButton.styleFrom(
+          backgroundColor: AppColors.forest,
+          foregroundColor: AppColors.onForest,
+          minimumSize: const Size(0, 46),
+          shape: const StadiumBorder(),
+          elevation: 0,
+          textStyle: bodyType.copyWith(fontSize: 14, fontWeight: FontWeight.w600),
+          padding: const EdgeInsets.symmetric(horizontal: 20),
         ),
       ),
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
-          backgroundColor: AppColors.emerald,
-          foregroundColor: AppColors.white,
-          minimumSize: const Size.fromHeight(52),
+          backgroundColor: AppColors.forest,
+          foregroundColor: AppColors.onForest,
+          minimumSize: const Size.fromHeight(46),
           shape: const StadiumBorder(),
-          textStyle: bodyType.copyWith(fontSize: 14, fontWeight: FontWeight.w700),
+          textStyle: bodyType.copyWith(fontSize: 14, fontWeight: FontWeight.w600),
         ),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
-          foregroundColor: AppColors.emerald,
-          side: const BorderSide(color: AppColors.emerald),
-          minimumSize: const Size.fromHeight(52),
+          foregroundColor: AppColors.forest,
+          side: const BorderSide(color: AppColors.border),
+          minimumSize: const Size.fromHeight(46),
           shape: const StadiumBorder(),
-          textStyle: bodyType.copyWith(fontSize: 14, fontWeight: FontWeight.w700),
+          textStyle: bodyType.copyWith(fontSize: 14, fontWeight: FontWeight.w600),
         ),
+      ),
+      textButtonTheme: TextButtonThemeData(
+        style: TextButton.styleFrom(
+          foregroundColor: AppColors.forest,
+          textStyle: bodyType.copyWith(fontSize: 14, fontWeight: FontWeight.w600),
+        ),
+      ),
+      chipTheme: ChipThemeData(
+        backgroundColor: AppColors.card,
+        selectedColor: AppColors.forest,
+        side: hairline,
+        shape: const StadiumBorder(),
+        labelStyle: bodyType.copyWith(
+          fontSize: 12,
+          fontWeight: FontWeight.w600,
+          color: AppColors.ink,
+        ),
+        secondaryLabelStyle: bodyType.copyWith(
+          fontSize: 12,
+          fontWeight: FontWeight.w600,
+          color: AppColors.onForest,
+        ),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor: AppColors.white,
-        contentPadding: const EdgeInsets.symmetric(horizontal: 13, vertical: 13),
+        fillColor: AppColors.card,
+        contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
         border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: AppColors.border),
+          borderRadius: BorderRadius.circular(18),
+          borderSide: hairline,
         ),
         enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: AppColors.border),
+          borderRadius: BorderRadius.circular(18),
+          borderSide: hairline,
         ),
         focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: AppColors.emerald, width: 2),
+          borderRadius: BorderRadius.circular(18),
+          borderSide: const BorderSide(color: AppColors.forest, width: 1.5),
         ),
         errorBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: AppColors.brick),
+          borderRadius: BorderRadius.circular(18),
+          borderSide: const BorderSide(color: AppColors.danger),
         ),
         focusedErrorBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: AppColors.brick, width: 2),
+          borderRadius: BorderRadius.circular(18),
+          borderSide: const BorderSide(color: AppColors.danger, width: 1.5),
         ),
-        hintStyle: bodyType.copyWith(fontSize: 14, color: AppColors.muted),
+        hintStyle: bodyType.copyWith(
+          fontSize: 14,
+          fontWeight: FontWeight.w400,
+          color: AppColors.faint,
+        ),
+      ),
+      bottomSheetTheme: const BottomSheetThemeData(
+        backgroundColor: AppColors.card,
+        surfaceTintColor: AppColors.transparent,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(top: Radius.circular(18)),
+        ),
+      ),
+      dialogTheme: DialogThemeData(
+        backgroundColor: AppColors.card,
+        surfaceTintColor: AppColors.transparent,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+        titleTextStyle: bodyType.copyWith(
+          fontSize: 18,
+          fontWeight: FontWeight.w600,
+          color: AppColors.ink,
+        ),
       ),
       dividerTheme: const DividerThemeData(
         color: AppColors.border,
@@ -157,17 +219,21 @@ class AppTheme {
         space: 1,
       ),
       snackBarTheme: SnackBarThemeData(
-        backgroundColor: AppColors.forest,
-        contentTextStyle: bodyType.copyWith(fontSize: 12, color: AppColors.white),
+        backgroundColor: AppColors.ink,
+        contentTextStyle: bodyType.copyWith(
+          fontSize: 13,
+          fontWeight: FontWeight.w400,
+          color: AppColors.card,
+        ),
         behavior: SnackBarBehavior.floating,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       ),
       bottomNavigationBarTheme: BottomNavigationBarThemeData(
-        backgroundColor: AppColors.paper,
-        selectedItemColor: AppColors.emerald,
+        backgroundColor: AppColors.card,
+        selectedItemColor: AppColors.forest,
         unselectedItemColor: AppColors.muted,
-        selectedLabelStyle: bodyType.copyWith(fontSize: 10, fontWeight: FontWeight.w700),
-        unselectedLabelStyle: bodyType.copyWith(fontSize: 10),
+        selectedLabelStyle: bodyType.copyWith(fontSize: 10, fontWeight: FontWeight.w600),
+        unselectedLabelStyle: bodyType.copyWith(fontSize: 10, fontWeight: FontWeight.w400),
         type: BottomNavigationBarType.fixed,
         elevation: 0,
       ),

@@ -5,12 +5,21 @@ import '../core/theme/app_colors.dart';
 enum StatusTone { neutral, positive, warning, negative }
 
 class StatusBadge extends StatelessWidget {
-  const StatusBadge({super.key, required this.label, this.tone = StatusTone.neutral});
+  const StatusBadge({
+    super.key,
+    required this.label,
+    this.tone = StatusTone.neutral,
+  });
 
   factory StatusBadge.fromStatus(String status) {
     final String normalized = status.toLowerCase();
     final StatusTone tone = switch (normalized) {
-      'confirmed' || 'completed' || 'verified' || 'online' || 'submitted' || 'graded' => StatusTone.positive,
+      'confirmed' ||
+      'completed' ||
+      'verified' ||
+      'online' ||
+      'submitted' ||
+      'graded' => StatusTone.positive,
       'pending' || 'assigned' || 'new' || 'simulated' => StatusTone.warning,
       'cancelled' || 'rejected' => StatusTone.negative,
       _ => StatusTone.neutral,
@@ -24,10 +33,10 @@ class StatusBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final (Color background, Color foreground) = switch (tone) {
-      StatusTone.neutral => (AppColors.sage, AppColors.forest),
-      StatusTone.positive => (AppColors.mint, AppColors.emerald),
-      StatusTone.warning => (AppColors.amberBg, const Color(0xFF815412)),
-      StatusTone.negative => (AppColors.brickBg, AppColors.brick),
+      StatusTone.neutral => (AppColors.cardAlt, AppColors.muted),
+      StatusTone.positive => (AppColors.forestSoft, AppColors.forest),
+      StatusTone.warning => (AppColors.ochreSoft, AppColors.ochre),
+      StatusTone.negative => (AppColors.dangerSoft, AppColors.danger),
     };
 
     return Container(
@@ -41,6 +50,7 @@ class StatusBadge extends StatelessWidget {
         style: Theme.of(context).textTheme.labelSmall?.copyWith(
           color: foreground,
           fontSize: 10,
+          fontWeight: FontWeight.w600,
         ),
       ),
     );
