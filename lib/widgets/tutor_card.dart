@@ -1,4 +1,4 @@
-import 'package:cached_network_image/cached_network_image.dart';
+﻿import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 
 import '../core/constants/cloudinary_config.dart';
@@ -10,11 +10,13 @@ class TutorCard extends StatefulWidget {
     super.key,
     required this.tutor,
     this.grid = false,
+    this.compact = false,
     this.onTap,
   });
 
   final TutorProfile tutor;
   final bool grid;
+  final bool compact;
   final VoidCallback? onTap;
 
   @override
@@ -43,8 +45,8 @@ class _TutorCardState extends State<TutorCard> {
     final Widget avatar = Hero(
       tag: 'tutor-avatar-${tutor.uid}',
       child: Container(
-        width: 38,
-        height: 38,
+        width: widget.compact ? 30 : 38,
+        height: widget.compact ? 30 : 38,
         decoration: BoxDecoration(
           color: AppColors.cardAlt,
           borderRadius: BorderRadius.circular(10),
@@ -62,8 +64,8 @@ class _TutorCardState extends State<TutorCard> {
               )
             : CachedNetworkImage(
                 imageUrl: CloudinaryConfig.avatarUrl(tutor.avatarUrl!),
-                width: 38,
-                height: 38,
+                width: widget.compact ? 30 : 38,
+                height: widget.compact ? 30 : 38,
                 fit: BoxFit.cover,
                 placeholder: (BuildContext context, String url) => Text(
                   tutor.initials,
@@ -78,6 +80,65 @@ class _TutorCardState extends State<TutorCard> {
               ),
       ),
     );
+
+    if (widget.compact) {
+      return GestureDetector(
+        onTapDown: widget.onTap == null ? null : (_) => _setPressed(true),
+        onTapCancel: widget.onTap == null ? null : () => _setPressed(false),
+        onTapUp: widget.onTap == null ? null : (_) => _setPressed(false),
+        onTap: widget.onTap,
+        behavior: HitTestBehavior.opaque,
+        child: AnimatedScale(
+          scale: _pressed ? 0.985 : 1.0,
+          duration: const Duration(milliseconds: 180),
+          curve: Curves.easeOut,
+          child: Container(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: AppColors.card,
+              border: Border.all(color: AppColors.border),
+              borderRadius: BorderRadius.circular(16),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                avatar,
+                const SizedBox(height: 10),
+                Text(
+                  tutor.displayName,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: text.bodyMedium?.copyWith(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.ink,
+                  ),
+                ),
+                const SizedBox(height: 3),
+                Text(
+                  '$primarySubject · ${tutor.rating.toStringAsFixed(1)}',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: text.bodySmall?.copyWith(
+                    fontSize: 11,
+                    color: AppColors.muted,
+                  ),
+                ),
+                const Spacer(),
+                Text(
+                  '₱${tutor.hourlyRate.toStringAsFixed(0)}/hr',
+                  style: text.bodySmall?.copyWith(
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.forest,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
 
     final Widget topRow = Row(
       crossAxisAlignment: CrossAxisAlignment.start,

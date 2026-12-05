@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
@@ -76,23 +76,54 @@ class _StudentHomeScreenState extends State<StudentHomeScreen> {
           (double sum, Booking b) =>
               sum + b.slotEnd.difference(b.slotStart).inMinutes / 60.0,
         );
+    final String hoursValue = hours == hours.roundToDouble()
+        ? '${hours.toInt()}'
+        : hours.toStringAsFixed(1);
 
     return ScreenScaffold(
-      title: 'Hi, ${user?.displayName.split(' ').first ?? 'there'}',
-      subtitle: today.isEmpty
-          ? 'No sessions today. A good day to plan ahead.'
-          : 'You have ${today.length} session${today.length == 1 ? '' : 's'} today',
       showBack: false,
-      actions: <Widget>[
-        IconButton(
-          icon: const Icon(Icons.search_outlined),
-          onPressed: () => Navigator.of(context).pushNamed(AppRoutes.browse),
-        ),
-      ],
+      showAppBar: false,
       body: SingleChildScrollView(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      Text(
+                        'Hi, ${user?.displayName.split(' ').first ?? 'there'}',
+                        style: text.headlineMedium?.copyWith(
+                          fontSize: 20,
+                          fontWeight: FontWeight.w600,
+                          color: AppColors.ink,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        today.isEmpty
+                            ? 'No sessions today. A good day to plan ahead.'
+                            : 'You have ${today.length} session${today.length == 1 ? '' : 's'} today',
+                        style: text.bodySmall?.copyWith(
+                          fontSize: 11.5,
+                          color: AppColors.muted,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 12),
+                _CircleActionButton(
+                  icon: Icons.search_outlined,
+                  onPressed: () =>
+                      Navigator.of(context).pushNamed(AppRoutes.browse),
+                ),
+              ],
+            ),
+            const SizedBox(height: 18),
             if (next != null) ...<Widget>[
               _NextSessionCard(booking: next),
               const SizedBox(height: 16),
@@ -136,28 +167,14 @@ class _StudentHomeScreenState extends State<StudentHomeScreen> {
                 Expanded(
                   child: _StatTile(
                     icon: Icons.timelapse_outlined,
-                    tint: AppColors.subjectTint('coding'),
-                    value: hours == hours.roundToDouble()
-                        ? '${hours.toInt()}'
-                        : hours.toStringAsFixed(1),
+                    tint: AppColors.subjectTint('english'),
+                    value: hoursValue,
                     label: 'Hours',
                   ),
                 ),
               ],
             ),
             const SizedBox(height: 20),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: <Widget>[
-                Text('Tutors for you', style: text.titleLarge),
-                TextButton(
-                  onPressed: () =>
-                      Navigator.of(context).pushNamed(AppRoutes.browse),
-                  child: const Text('See all'),
-                ),
-              ],
-            ),
-            const SizedBox(height: 8),
             if (isLoading && tutors.isEmpty)
               const Center(
                 child: Padding(
@@ -165,15 +182,21 @@ class _StudentHomeScreenState extends State<StudentHomeScreen> {
                   child: CircularProgressIndicator(),
                 ),
               )
-            else if (tutors.isEmpty)
-              const EmptyHint(
-                icon: Icons.person_search_outlined,
-                title: 'No tutors yet',
-                message: 'New tutors will show up here once they are verified.',
-              )
-            else
+            else if (tutors.isNotEmpty) ...<Widget>[
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: <Widget>[
+                  Text('Tutors for you', style: text.titleLarge),
+                  TextButton(
+                    onPressed: () =>
+                        Navigator.of(context).pushNamed(AppRoutes.browse),
+                    child: const Text('See all'),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
               SizedBox(
-                height: 190,
+                height: 176,
                 child: ShaderMask(
                   shaderCallback: (Rect bounds) {
                     return const LinearGradient(
@@ -196,9 +219,10 @@ class _StudentHomeScreenState extends State<StudentHomeScreen> {
                     itemBuilder: (BuildContext context, int index) {
                       final TutorProfile tutor = tutors[index];
                       return SizedBox(
-                        width: 280,
+                        width: 156,
                         child: TutorCard(
                           tutor: tutor,
+                          compact: true,
                           onTap: () => Navigator.of(context).pushNamed(
                             AppRoutes.tutorProfile,
                             arguments: tutor.uid,
@@ -209,7 +233,32 @@ class _StudentHomeScreenState extends State<StudentHomeScreen> {
                   ),
                 ),
               ),
+            ],
           ],
+        ),
+      ),
+    );
+  }
+}
+
+class _CircleActionButton extends StatelessWidget {
+  const _CircleActionButton({required this.icon, this.onPressed});
+
+  final IconData icon;
+  final VoidCallback? onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: 36,
+      height: 36,
+      child: Material(
+        color: AppColors.card,
+        shape: const CircleBorder(side: BorderSide(color: AppColors.border)),
+        child: InkWell(
+          onTap: onPressed,
+          customBorder: const CircleBorder(),
+          child: Icon(icon, size: 18, color: AppColors.ink),
         ),
       ),
     );
@@ -331,14 +380,14 @@ class _StatTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final TextTheme text = Theme.of(context).textTheme;
     return Container(
-      padding: const EdgeInsets.all(12),
+      height: 64,
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       decoration: BoxDecoration(
         color: AppColors.card,
         border: Border.all(color: AppColors.border),
         borderRadius: BorderRadius.circular(16),
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      child: Row(
         children: <Widget>[
           Container(
             width: 24,
@@ -349,21 +398,35 @@ class _StatTile extends StatelessWidget {
             ),
             child: Icon(icon, size: 14, color: tint.fg),
           ),
-          const SizedBox(height: 10),
-          Text(
-            value,
-            style: text.titleMedium?.copyWith(
-              fontSize: 15,
-              fontWeight: FontWeight.w700,
-              color: AppColors.ink,
-            ),
-          ),
-          const SizedBox(height: 2),
-          Text(
-            label,
-            style: text.bodySmall?.copyWith(
-              fontSize: 8.5,
-              color: AppColors.muted,
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Text(
+                  value,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: text.titleMedium?.copyWith(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.ink,
+                    height: 1.1,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: text.bodySmall?.copyWith(
+                    fontSize: 11.5,
+                    color: AppColors.muted,
+                    height: 1.1,
+                  ),
+                ),
+              ],
             ),
           ),
         ],

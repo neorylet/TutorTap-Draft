@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 
 import '../core/theme/app_colors.dart';
 import '../widgets/custom_app_bar.dart';
@@ -6,31 +6,35 @@ import '../widgets/custom_app_bar.dart';
 class ScreenScaffold extends StatelessWidget {
   const ScreenScaffold({
     super.key,
-    required this.title,
     required this.body,
+    this.title,
     this.subtitle,
     this.actions,
     this.floatingActionButton,
     this.showBack = true,
+    this.showAppBar = true,
   });
 
-  final String title;
+  final String? title;
   final Widget body;
   final String? subtitle;
   final List<Widget>? actions;
   final Widget? floatingActionButton;
   final bool showBack;
+  final bool showAppBar;
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.page,
-      appBar: CustomAppBar(
-        title: title,
-        subtitle: subtitle,
-        actions: actions,
-        showBack: showBack,
-      ),
+      appBar: showAppBar && title != null
+          ? CustomAppBar(
+              title: title!,
+              subtitle: subtitle,
+              actions: actions,
+              showBack: showBack,
+            )
+          : null,
       body: SafeArea(
         child: Padding(padding: const EdgeInsets.all(16), child: body),
       ),

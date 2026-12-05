@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_tokens.dart';
@@ -13,8 +13,7 @@ class BookingPage extends StatelessWidget {
       eyebrow: 'Booking',
       title: 'Book in seconds.',
       body:
-          'Choose a slot, confirm, and it is yours. No calls, no '
-          'back-and-forth.',
+          'Choose a slot, confirm, and it is yours. No calls, no back-and-forth.',
       art: _BookingArt(),
     );
   }
@@ -95,7 +94,7 @@ class _BookingArtState extends State<_BookingArt>
                       vertical: AppSpacing.sm,
                     ),
                     decoration: BoxDecoration(
-                      color: i == 2 ? AppColors.cardAlt : AppColors.card,
+                      color: i == 2 ? AppColors.forestSoft : AppColors.card,
                       border: Border.all(color: AppColors.border),
                       borderRadius: BorderRadius.circular(AppRadius.pill),
                     ),
@@ -132,7 +131,7 @@ class _BookingArtState extends State<_BookingArt>
                     child: Text(
                       _slots[i],
                       style: text.labelMedium?.copyWith(
-                        color: i <= step ? AppColors.card : AppColors.ink,
+                        color: i <= step ? AppColors.onForest : AppColors.ink,
                         fontWeight: FontWeight.w600,
                       ),
                     ),
@@ -162,13 +161,13 @@ class _BookingArtState extends State<_BookingArt>
                         const Icon(
                           Icons.check_rounded,
                           size: 14,
-                          color: AppColors.forest,
+                          color: AppColors.ochre,
                         ),
                         const SizedBox(width: 4),
                         Text(
                           'Booked · ${_slots[step]}',
                           style: text.labelMedium?.copyWith(
-                            color: AppColors.forest,
+                            color: AppColors.ochre,
                           ),
                         ),
                       ],

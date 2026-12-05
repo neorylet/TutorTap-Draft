@@ -1,4 +1,4 @@
-import 'dart:ui' show PathMetric;
+﻿import 'dart:ui' show PathMetric;
 
 import 'package:flutter/material.dart';
 
@@ -15,8 +15,8 @@ class VerifiedPage extends StatelessWidget {
       eyebrow: 'Trust',
       title: 'Verified tutors only.',
       body:
-          'Every tutor is reviewed before their profile goes live, so you '
-          'always know who you are meeting.',
+          'Every tutor is reviewed before their profile goes live, so you always know who you are meeting.',
+      centerText: true,
       art: _VerifiedArt(),
     );
   }
@@ -35,10 +35,10 @@ class _VerifiedArtState extends State<_VerifiedArt>
   late final AnimationController _pulse;
   bool? _reduced;
 
-  static const List<String> _checks = <String>[
-    'Identity reviewed',
-    'Subjects verified',
-    'Reviews from real students',
+  static const List<_CheckSpec> _checks = <_CheckSpec>[
+    _CheckSpec('Identity reviewed', 'Checked before a profile goes live'),
+    _CheckSpec('Subjects verified', 'Tutors teach what they know'),
+    _CheckSpec('Reviews from real students', 'Feedback you can trust'),
   ];
 
   @override
@@ -125,24 +125,49 @@ class _VerifiedArtState extends State<_VerifiedArt>
                           padding: const EdgeInsets.only(bottom: AppSpacing.sm),
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
+                            crossAxisAlignment: CrossAxisAlignment.start,
                             children: <Widget>[
                               Transform.scale(
                                 scale:
                                     0.5 +
                                     Curves.elasticOut.transform(_rowEnter(i)) *
                                         0.5,
-                                child: const Icon(
-                                  Icons.check_circle_rounded,
-                                  size: 17,
-                                  color: AppColors.forest,
+                                child: Container(
+                                  width: 24,
+                                  height: 24,
+                                  decoration: BoxDecoration(
+                                    color: AppColors.forestSoft,
+                                    borderRadius: BorderRadius.circular(6),
+                                  ),
+                                  child: const Icon(
+                                    Icons.check_rounded,
+                                    size: 14,
+                                    color: AppColors.forest,
+                                  ),
                                 ),
                               ),
                               const SizedBox(width: AppSpacing.sm),
-                              Text(
-                                _checks[i],
-                                style: text.bodyMedium?.copyWith(
-                                  color: AppColors.ink,
-                                ),
+                              Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                mainAxisSize: MainAxisSize.min,
+                                children: <Widget>[
+                                  Text(
+                                    _checks[i].title,
+                                    style: text.bodyMedium?.copyWith(
+                                      fontSize: 12.5,
+                                      fontWeight: FontWeight.w600,
+                                      color: AppColors.ink,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    _checks[i].subtitle,
+                                    style: text.bodySmall?.copyWith(
+                                      fontSize: 11,
+                                      color: AppColors.muted,
+                                    ),
+                                  ),
+                                ],
                               ),
                             ],
                           ),
@@ -157,6 +182,12 @@ class _VerifiedArtState extends State<_VerifiedArt>
       },
     );
   }
+}
+
+class _CheckSpec {
+  const _CheckSpec(this.title, this.subtitle);
+  final String title;
+  final String subtitle;
 }
 
 class _ShieldPainter extends CustomPainter {
@@ -186,7 +217,7 @@ class _ShieldPainter extends CustomPainter {
       Paint()
         ..style = PaintingStyle.stroke
         ..strokeWidth = 2.5
-        ..color = AppColors.forest.withAlpha(((1 - ring) * 60).round()),
+        ..color = AppColors.forest.withValues(alpha: (1 - ring) * 0.25),
     );
 
     canvas.drawPath(shield, Paint()..color = AppColors.card);

@@ -15,8 +15,7 @@ class EverythingPage extends StatelessWidget {
       eyebrow: 'Your workspace',
       title: 'Everything in one place.',
       body:
-          'Assignments, quizzes and flashcards attach to the sessions you '
-          'book, so nothing gets lost between lessons.',
+          'Assignments, quizzes and flashcards attach to the sessions you book, so nothing gets lost between lessons.',
       art: _EverythingArt(),
     );
   }
@@ -40,19 +39,19 @@ class _EverythingArtState extends State<_EverythingArt>
       icon: Icons.assignment_outlined,
       title: 'Assignments',
       meta: '2 due this week',
-      tint: AppColors.cardAlt,
+      tint: AppColors.forestSoft,
     ),
     _MiniCardSpec(
       icon: Icons.quiz_outlined,
       title: 'Quizzes',
       meta: '3 ready to take',
-      tint: AppColors.forestSoft,
+      tint: AppColors.ochreSoft,
     ),
     _MiniCardSpec(
       icon: Icons.style_outlined,
       title: 'Flashcards',
       meta: '12 cards to review',
-      tint: AppColors.ochreSoft,
+      tint: AppColors.cardAlt,
     ),
   ];
 
@@ -150,7 +149,7 @@ class _MiniCard extends StatelessWidget {
         border: Border.all(color: AppColors.border),
         boxShadow: const <BoxShadow>[
           BoxShadow(
-            color: AppColors.borderSoft,
+            color: Color(0x101B2118),
             blurRadius: 20,
             offset: Offset(0, 8),
           ),
@@ -212,4 +211,3 @@ class _MiniCardSpec {
   final String meta;
   final Color tint;
 }
-

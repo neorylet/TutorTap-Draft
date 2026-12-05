@@ -16,8 +16,7 @@ class FindTutorPage extends StatelessWidget {
       eyebrow: 'Welcome to TutorTap',
       title: 'Find a tutor who shows up.',
       body:
-          'Pick a time that works, meet online, and keep every session, '
-          'assignment and note in one calm place.',
+          'Pick a time that works, meet online, and keep every session, assignment and note in one calm place.',
       art: _FindTutorArt(),
     );
   }
@@ -128,7 +127,7 @@ class _TutorPreviewCard extends StatelessWidget {
         border: Border.all(color: AppColors.border),
         boxShadow: const <BoxShadow>[
           BoxShadow(
-            color: AppColors.borderSoft,
+            color: Color(0x141B2118),
             blurRadius: 28,
             offset: Offset(0, 12),
           ),
@@ -145,7 +144,7 @@ class _TutorPreviewCard extends StatelessWidget {
                 height: 44,
                 alignment: Alignment.center,
                 decoration: const BoxDecoration(
-                  color: AppColors.cardAlt,
+                  color: AppColors.forestSoft,
                   shape: BoxShape.circle,
                 ),
                 child: Text(
@@ -170,7 +169,7 @@ class _TutorPreviewCard extends StatelessWidget {
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      'Algebra Â· â˜… 4.9',
+                      'Algebra A · 4.9',
                       style: text.bodySmall?.copyWith(color: AppColors.muted),
                     ),
                   ],
@@ -182,7 +181,7 @@ class _TutorPreviewCard extends StatelessWidget {
           Row(
             children: <Widget>[
               Text(
-                'â‚±450 / hour',
+                '₱450 / hour',
                 style: text.titleMedium?.copyWith(
                   color: AppColors.forest,
                   fontWeight: FontWeight.w700,
@@ -195,7 +194,7 @@ class _TutorPreviewCard extends StatelessWidget {
                   vertical: 4,
                 ),
                 decoration: BoxDecoration(
-                  color: AppColors.cardAlt,
+                  color: AppColors.forestSoft,
                   borderRadius: BorderRadius.circular(AppRadius.pill),
                 ),
                 child: Text(
@@ -210,4 +209,3 @@ class _TutorPreviewCard extends StatelessWidget {
     );
   }
 }
-
