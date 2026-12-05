@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
@@ -144,6 +144,7 @@ class _BookingDetailScreenState extends State<BookingDetailScreen> {
   @override
   Widget build(BuildContext context) {
     final Booking? booking = _booking;
+    final TextTheme text = Theme.of(context).textTheme;
     if (booking == null) {
       return const ScreenScaffold(
         title: 'Booking',
@@ -172,82 +173,51 @@ class _BookingDetailScreenState extends State<BookingDetailScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: <Widget>[
                   Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: <Widget>[
                       Expanded(
-                        child: Text(
-                          DateFormat('EEEE, d MMMM').format(booking.slotStart),
-                          style: Theme.of(context).textTheme.titleMedium,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: <Widget>[
+                            Text(
+                              DateFormat('EEEE, d MMMM').format(booking.slotStart),
+                              style: text.titleMedium?.copyWith(color: AppColors.ink),
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              '${DateFormat('h:mm a').format(booking.slotStart)} - ${DateFormat('h:mm a').format(booking.slotEnd)}',
+                              style: text.bodySmall?.copyWith(color: AppColors.muted),
+                            ),
+                          ],
                         ),
                       ),
                       StatusBadge.fromStatus(booking.status.value),
                     ],
                   ),
-                  const SizedBox(height: 6),
-                  Text(
-                    '${DateFormat('h:mm a').format(booking.slotStart)} – ${DateFormat('h:mm a').format(booking.slotEnd)}',
-                    style: Theme.of(context).textTheme.bodyMedium,
+                  const SizedBox(height: 12),
+                  CardRow(
+                    label: 'Student',
+                    value: booking.studentName,
                   ),
-                  if (booking.isCompleted &&
-                      booking.completedAt != null) ...<Widget>[
-                    const SizedBox(height: 8),
-                    Text(
-                      'Completed on ${DateFormat('d MMM, h:mm a').format(booking.completedAt!)}',
-                      style: Theme.of(context).textTheme.bodySmall,
-                    ),
-                    if (!isTutor) ...<Widget>[
-                      const SizedBox(height: 8),
-                      if (!_reviewed) ...<Widget>[
-                        PillButton(
-                          label: 'Rate this session',
-                          variant: PillButtonVariant.secondary,
-                          onPressed: () async {
-                            final ScaffoldMessengerState messenger =
-                                ScaffoldMessenger.of(context);
-                            final bool? rated = await showReviewSheet(
-                              context,
-                              booking: booking,
-                            );
-                            if (!mounted || rated != true) return;
-                            await _loadReview();
-                            if (!mounted) return;
-                            messenger.showSnackBar(
-                              const SnackBar(
-                                content: Text('Thanks for the review.'),
-                              ),
-                            );
-                          },
-                        ),
-                      ] else ...<Widget>[
-                        Row(
-                          children: <Widget>[
-                            StarRating(value: _myReview!.stars.toDouble()),
-                            const SizedBox(width: 8),
-                            Expanded(
-                              child: Text(
-                                'You rated this session ${_myReview!.stars}/5',
-                                style: Theme.of(context)
-                                    .textTheme
-                                    .bodySmall
-                                    ?.copyWith(color: AppColors.muted),
-                              ),
-                            ),
-                          ],
-                        ),
-                        if (_myReview!.hasComment) ...<Widget>[
-                          const SizedBox(height: 4),
-                          Text(
-                            _myReview!.comment,
-                            style: Theme.of(context)
-                                .textTheme
-                                .bodySmall
-                                ?.copyWith(color: AppColors.muted),
-                          ),
-                        ],
-                      ],
-                    ],
-                  ],
-                  const SizedBox(height: 14),
+                  CardRow(
+                    label: 'Subject',
+                    value: booking.subject,
+                  ),
+                  CardRow(
+                    label: 'Session type',
+                    value: 'Online',
+                    showDivider: false,
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 12),
+            SectionCard(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  Text('Online session', style: text.titleMedium),
+                  const SizedBox(height: 10),
                   MeetingLinkBox(
                     link: booking.onlineSession.link,
                     room: booking.onlineSession.room,
@@ -262,53 +232,40 @@ class _BookingDetailScreenState extends State<BookingDetailScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: <Widget>[
-                    Text(
-                      'Session changes',
-                      style: Theme.of(context).textTheme.titleSmall,
-                    ),
-                    const SizedBox(height: 4),
+                    Text('Session changes', style: text.titleMedium),
+                    const SizedBox(height: 8),
                     Text(
                       isTutor
                           ? '${booking.studentName} rescheduled this session'
                           : 'You rescheduled this session',
-                      style: Theme.of(context).textTheme.bodySmall,
+                      style: text.bodySmall?.copyWith(color: AppColors.inkSoft),
                     ),
                     if (booking.previousSlotStart != null) ...<Widget>[
                       const SizedBox(height: 4),
                       Text(
                         'From ${DateFormat('EEE d MMM · h:mm a').format(booking.previousSlotStart!)} to ${DateFormat('EEE d MMM · h:mm a').format(booking.slotStart)}',
-                        style: Theme.of(context).textTheme.bodySmall,
-                      ),
-                    ] else ...<Widget>[
-                      const SizedBox(height: 4),
-                      Text(
-                        DateFormat('EEE d MMM · h:mm a')
-                            .format(booking.slotStart),
-                        style: Theme.of(context).textTheme.bodySmall,
+                        style: text.bodySmall?.copyWith(color: AppColors.muted),
                       ),
                     ],
                     if ((booking.rescheduleReason ?? '').isNotEmpty) ...<Widget>[
                       const SizedBox(height: 4),
                       Text(
-                        RescheduleReasons.labelFor(
-                          booking.rescheduleReason ?? '',
-                        ),
-                        style: Theme.of(context).textTheme.bodySmall,
+                        RescheduleReasons.labelFor(booking.rescheduleReason ?? ''),
+                        style: text.bodySmall?.copyWith(color: AppColors.muted),
                       ),
                     ],
                     if ((booking.rescheduleNote ?? '').isNotEmpty) ...<Widget>[
                       const SizedBox(height: 4),
                       Text(
                         booking.rescheduleNote!,
-                        style: Theme.of(context).textTheme.bodySmall,
+                        style: text.bodySmall?.copyWith(color: AppColors.muted),
                       ),
                     ],
                     if (booking.rescheduledAt != null) ...<Widget>[
                       const SizedBox(height: 4),
                       Text(
-                        DateFormat('d MMM, h:mm a')
-                            .format(booking.rescheduledAt!),
-                        style: Theme.of(context).textTheme.bodySmall,
+                        DateFormat('d MMM, h:mm a').format(booking.rescheduledAt!),
+                        style: text.bodySmall?.copyWith(color: AppColors.faint),
                       ),
                     ],
                   ],
@@ -321,34 +278,33 @@ class _BookingDetailScreenState extends State<BookingDetailScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: <Widget>[
+                    Text('Cancellation', style: text.titleMedium),
+                    const SizedBox(height: 8),
                     Text(
                       booking.cancelledBy == (isTutor ? 'tutor' : 'student')
                           ? 'Cancelled by you'
                           : 'Cancelled by ${isTutor ? booking.studentName : booking.tutorName}',
-                      style: Theme.of(context).textTheme.titleSmall,
+                      style: text.bodySmall?.copyWith(color: AppColors.inkSoft),
                     ),
                     if (booking.cancellationReason.isNotEmpty) ...<Widget>[
                       const SizedBox(height: 4),
                       Text(
-                        CancellationReasons.labelFor(
-                          booking.cancellationReason,
-                        ),
-                        style: Theme.of(context).textTheme.bodySmall,
+                        CancellationReasons.labelFor(booking.cancellationReason),
+                        style: text.bodySmall?.copyWith(color: AppColors.muted),
                       ),
                     ],
                     if (booking.cancellationNote.isNotEmpty) ...<Widget>[
                       const SizedBox(height: 4),
                       Text(
                         booking.cancellationNote,
-                        style: Theme.of(context).textTheme.bodySmall,
+                        style: text.bodySmall?.copyWith(color: AppColors.muted),
                       ),
                     ],
                     if (booking.cancelledAt != null) ...<Widget>[
                       const SizedBox(height: 4),
                       Text(
-                        DateFormat('d MMM, h:mm a')
-                            .format(booking.cancelledAt!),
-                        style: Theme.of(context).textTheme.bodySmall,
+                        DateFormat('d MMM, h:mm a').format(booking.cancelledAt!),
+                        style: text.bodySmall?.copyWith(color: AppColors.faint),
                       ),
                     ],
                   ],
@@ -357,37 +313,94 @@ class _BookingDetailScreenState extends State<BookingDetailScreen> {
             else
               SectionCard(
                 child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: <Widget>[
-                    _Row(
+                    Text('Payment', style: text.titleMedium),
+                    const SizedBox(height: 4),
+                    CardRow(
                       label: 'Total charged',
-                      value: '₱${booking.totalCharged.toStringAsFixed(2)}',
+                      value: 'PHP ${booking.totalCharged.toStringAsFixed(2)}',
                     ),
-                    const SizedBox(height: 6),
-                    _Row(
-                      label: 'Commission',
-                      value: '₱${booking.commissionAmount.toStringAsFixed(2)}',
+                    CardRow(
+                      label: 'Platform fee',
+                      value: 'Included',
                     ),
-                    const SizedBox(height: 6),
-                    _Row(
-                      label: 'Tutor payout',
-                      value: '₱${booking.tutorPayout.toStringAsFixed(2)}',
+                    CardRow(
+                      label: 'Payment mode',
+                      value: booking.paymentMode,
+                      showDivider: false,
                     ),
-                    const SizedBox(height: 6),
-                    _Row(label: 'Payment mode', value: booking.paymentMode),
                   ],
                 ),
               ),
+            if (booking.isCompleted && booking.completedAt != null) ...<Widget>[
+              const SizedBox(height: 12),
+              SectionCard(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Text('Session completed', style: text.titleMedium),
+                    const SizedBox(height: 6),
+                    Text(
+                      'Completed on ${DateFormat('d MMM, h:mm a').format(booking.completedAt!)}',
+                      style: text.bodySmall?.copyWith(color: AppColors.muted),
+                    ),
+                    if (!isTutor) ...<Widget>[
+                      const SizedBox(height: 10),
+                      if (!_reviewed)
+                        PillButton(
+                          label: 'Rate this session',
+                          variant: PillButtonVariant.secondary,
+                          onPressed: () async {
+                            final ScaffoldMessengerState messenger =
+                                ScaffoldMessenger.of(context);
+                            final bool? rated = await showReviewSheet(
+                              context,
+                              booking: booking,
+                            );
+                            if (!mounted || rated != true) return;
+                            await _loadReview();
+                            if (!mounted) return;
+                            messenger.showSnackBar(
+                              const SnackBar(content: Text('Thanks for the review.')),
+                            );
+                          },
+                        )
+                      else ...<Widget>[
+                        Row(
+                          children: <Widget>[
+                            StarRating(value: _myReview!.stars.toDouble()),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Text(
+                                'You rated this session ${_myReview!.stars}/5',
+                                style: text.bodySmall?.copyWith(color: AppColors.muted),
+                              ),
+                            ),
+                          ],
+                        ),
+                        if (_myReview!.hasComment) ...<Widget>[
+                          const SizedBox(height: 4),
+                          Text(
+                            _myReview!.comment,
+                            style: text.bodySmall?.copyWith(color: AppColors.muted),
+                          ),
+                        ],
+                      ],
+                    ],
+                  ],
+                ),
+              ),
+            ],
             const SizedBox(height: 16),
             if (isTutor && booking.canBeCompleted) ...<Widget>[
               PillButton(
-                label: _completing ? 'Saving…' : 'Mark session complete',
+                label: _completing ? 'Saving...' : 'Mark session complete',
                 onPressed: _completing ? null : () => _markComplete(booking),
               ),
               const SizedBox(height: 8),
             ],
             if (!booking.isCompleted && !booking.isCancelled) ...<Widget>[
-              // Tutor-side reschedule is deliberately hidden in v1: the rules clause is
-              // student-only, and a tutor moving a session is really an availability edit.
               if (!isTutor) ...<Widget>[
                 PillButton(
                   label: 'Reschedule',
@@ -395,8 +408,7 @@ class _BookingDetailScreenState extends State<BookingDetailScreen> {
                   onPressed: !canModify
                       ? null
                       : () async {
-                          final NavigatorState navigator =
-                              Navigator.of(context);
+                          final NavigatorState navigator = Navigator.of(context);
                           final ScaffoldMessengerState messenger =
                               ScaffoldMessenger.of(context);
                           final dynamic rescheduled = await navigator.pushNamed(
@@ -405,9 +417,7 @@ class _BookingDetailScreenState extends State<BookingDetailScreen> {
                           );
                           if (!mounted || rescheduled != true) return;
                           messenger.showSnackBar(
-                            const SnackBar(
-                              content: Text('Booking rescheduled.'),
-                            ),
+                            const SnackBar(content: Text('Booking rescheduled.')),
                           );
                           navigator.pop();
                         },
@@ -415,7 +425,7 @@ class _BookingDetailScreenState extends State<BookingDetailScreen> {
                 const SizedBox(height: 8),
               ],
               PillButton(
-                label: _cancelling ? 'Cancelling…' : 'Cancel booking',
+                label: _cancelling ? 'Cancelling...' : 'Cancel booking',
                 variant: PillButtonVariant.text,
                 onPressed: !canModify || _cancelling
                     ? null
@@ -425,24 +435,6 @@ class _BookingDetailScreenState extends State<BookingDetailScreen> {
           ],
         ),
       ),
-    );
-  }
-}
-
-class _Row extends StatelessWidget {
-  const _Row({required this.label, required this.value});
-
-  final String label;
-  final String value;
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-      children: <Widget>[
-        Text(label, style: Theme.of(context).textTheme.bodySmall),
-        Text(value, style: Theme.of(context).textTheme.labelMedium),
-      ],
     );
   }
 }

@@ -1,8 +1,9 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
 import '../core/constants/app_constants.dart';
+import '../core/theme/app_colors.dart';
 import '../models/app_user.dart';
 import '../models/booking.dart';
 import '../models/time_slot.dart';
@@ -37,9 +38,6 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
         context.select<BookingProvider, CommissionBreakdown>(
       (BookingProvider provider) => provider.breakdown,
     );
-    final double rate = context.select<BookingProvider, double>(
-      (BookingProvider provider) => provider.commissionRate,
-    );
     final TutorProfile? tutor = context.select<BookingProvider, TutorProfile?>(
       (BookingProvider provider) => provider.selectedTutor,
     );
@@ -55,28 +53,57 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     final AppUser? user = context.select<AuthProvider, AppUser?>(
       (AuthProvider provider) => provider.currentUser,
     );
+    final TextTheme text = Theme.of(context).textTheme;
 
     return ScreenScaffold(
       title: 'Confirm booking',
-      subtitle: 'Simulated checkout — no real payment is taken.',
+      subtitle: 'Review the details before you confirm.',
       body: SingleChildScrollView(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[
             SectionCard(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+              child: Row(
                 children: <Widget>[
-                  Text(
-                    tutor?.displayName ?? 'Tutor',
-                    style: Theme.of(context).textTheme.titleMedium,
+                  Container(
+                    width: 44,
+                    height: 44,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: AppColors.cardAlt,
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(color: AppColors.borderSoft),
+                    ),
+                    child: Text(
+                      tutor?.initials ?? '?',
+                      style: text.labelLarge?.copyWith(color: AppColors.inkSoft),
+                    ),
                   ),
-                  const SizedBox(height: 6),
-                  Text(
-                    slot == null
-                        ? 'No slot selected'
-                        : DateFormat('EEE d MMM · h:mm a').format(slot.start),
-                    style: Theme.of(context).textTheme.bodyMedium,
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: <Widget>[
+                        Text(
+                          tutor?.displayName ?? 'Tutor',
+                          style: text.titleMedium?.copyWith(color: AppColors.ink),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          slot == null
+                              ? 'No slot selected'
+                              : DateFormat('EEE d MMM · h:mm a').format(slot.start),
+                          style: text.bodySmall?.copyWith(color: AppColors.muted),
+                        ),
+                        if (tutor != null && tutor.subjects.isNotEmpty) ...<Widget>[
+                          const SizedBox(height: 2),
+                          Text(
+                            tutor.subjects.first,
+                            style: text.bodySmall?.copyWith(color: AppColors.muted),
+                          ),
+                        ],
+                      ],
+                    ),
                   ),
                 ],
               ),
@@ -85,44 +112,17 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
             SectionCard(
               child: Column(
                 children: <Widget>[
-                  _MoneyRow(
-                    label: 'Subtotal',
-                    value: breakdown.subtotal,
-                  ),
-                  const SizedBox(height: 8),
-                  _MoneyRow(
-                    label: 'Platform commission (${(rate * 100).round()}%)',
-                    value: breakdown.commissionAmount,
-                    negative: true,
-                  ),
-                  const Divider(height: 22),
-                  _MoneyRow(
-                    label: 'Total charged',
-                    value: breakdown.totalCharged,
-                    emphasized: true,
-                  ),
-                  const SizedBox(height: 6),
-                  _MoneyRow(
-                    label: 'Tutor payout',
-                    value: breakdown.tutorPayout,
+                  const CardRow(label: 'Platform fee', value: 'Included'),
+                  const CardRow(label: 'Payment', value: 'Simulated payment'),
+                  CardRow(
+                    label: 'Total due',
+                    value: 'PHP ${breakdown.totalCharged.toStringAsFixed(2)}',
+                    showDivider: false,
                   ),
                 ],
               ),
             ),
-            const SizedBox(height: 14),
-            Text(
-              'Commission rate (${(rate * 100).round()}%)',
-              style: Theme.of(context).textTheme.labelMedium,
-            ),
-            Slider(
-              value: rate,
-              min: AppConstants.minCommissionRate,
-              max: AppConstants.maxCommissionRate,
-              divisions: 5,
-              label: '${(rate * 100).round()}%',
-              onChanged: context.read<BookingProvider>().setCommissionRate,
-            ),
-            const SizedBox(height: 10),
+            const SizedBox(height: 12),
             AppFormField(
               controller: _roomController,
               label: 'Online room name',
@@ -133,20 +133,24 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
               const SizedBox(height: 10),
               Text(
                 error,
-                style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                  color: Theme.of(context).colorScheme.error,
-                ),
+                style: text.bodySmall?.copyWith(color: AppColors.danger),
               ),
             ],
             const SizedBox(height: 18),
             PillButton(
-              label: isCheckingOut ? 'Confirming…' : 'Confirm simulated payment',
+              label: isCheckingOut ? 'Confirming...' : 'Confirm booking',
               onPressed: isCheckingOut ||
                       user == null ||
                       tutor == null ||
                       slot == null
                   ? null
                   : _confirm,
+            ),
+            const SizedBox(height: 10),
+            Text(
+              'This is a simulated checkout. No real payment is taken.',
+              textAlign: TextAlign.center,
+              style: text.bodySmall?.copyWith(fontSize: 10, color: AppColors.faint),
             ),
           ],
         ),
@@ -167,40 +171,5 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
         );
     if (!mounted || booking == null) return;
     Navigator.of(context).pushNamed(AppRoutes.confirmation, arguments: booking);
-  }
-}
-
-class _MoneyRow extends StatelessWidget {
-  const _MoneyRow({
-    required this.label,
-    required this.value,
-    this.negative = false,
-    this.emphasized = false,
-  });
-
-  final String label;
-  final double value;
-  final bool negative;
-  final bool emphasized;
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-      children: <Widget>[
-        Text(
-          label,
-          style: emphasized
-              ? Theme.of(context).textTheme.titleMedium
-              : Theme.of(context).textTheme.bodySmall,
-        ),
-        Text(
-          '${negative ? '−' : ''}₱${value.toStringAsFixed(2)}',
-          style: emphasized
-              ? Theme.of(context).textTheme.titleMedium
-              : Theme.of(context).textTheme.labelMedium,
-        ),
-      ],
-    );
   }
 }
