@@ -43,38 +43,38 @@ class _StudentHomeScreenState extends State<StudentHomeScreen> {
     final AppUser? user = context.select<AuthProvider, AppUser?>(
       (AuthProvider provider) => provider.currentUser,
     );
-    final List<TutorProfile> tutors =
-        context.select<CatalogProvider, List<TutorProfile>>(
-      (CatalogProvider provider) => provider.tutors,
-    );
+    final List<TutorProfile> tutors = context
+        .select<CatalogProvider, List<TutorProfile>>(
+          (CatalogProvider provider) => provider.tutors,
+        );
     final bool isLoading = context.select<CatalogProvider, bool>(
       (CatalogProvider provider) => provider.isLoading,
     );
-    final List<Booking> bookings =
-        context.select<BookingProvider, List<Booking>>(
-      (BookingProvider provider) => provider.bookings,
-    );
-    final List<Assignment> assignments =
-        context.select<ClassroomProvider, List<Assignment>>(
-      (ClassroomProvider provider) => provider.assignments,
-    );
+    final List<Booking> bookings = context
+        .select<BookingProvider, List<Booking>>(
+          (BookingProvider provider) => provider.bookings,
+        );
+    final List<Assignment> assignments = context
+        .select<ClassroomProvider, List<Assignment>>(
+          (ClassroomProvider provider) => provider.assignments,
+        );
     final TextTheme text = Theme.of(context).textTheme;
     final DateTime now = DateTime.now();
     final DateTime todayDate = DateTime(now.year, now.month, now.day);
-    final List<Booking> today = bookings
-        .where(
-          (Booking b) =>
-              b.slotStart.year == now.year &&
-              b.slotStart.month == now.month &&
-              b.slotStart.day == now.day &&
-              !b.isCancelled,
-        )
-        .toList()
-      ..sort((Booking a, Booking b) => a.slotStart.compareTo(b.slotStart));
-    final List<Booking> upcoming = bookings
-        .where((Booking b) => b.isUpcoming)
-        .toList()
-      ..sort((Booking a, Booking b) => a.slotStart.compareTo(b.slotStart));
+    final List<Booking> today =
+        bookings
+            .where(
+              (Booking b) =>
+                  b.slotStart.year == now.year &&
+                  b.slotStart.month == now.month &&
+                  b.slotStart.day == now.day &&
+                  !b.isCancelled,
+            )
+            .toList()
+          ..sort((Booking a, Booking b) => a.slotStart.compareTo(b.slotStart));
+    final List<Booking> upcoming =
+        bookings.where((Booking b) => b.isUpcoming).toList()
+          ..sort((Booking a, Booking b) => a.slotStart.compareTo(b.slotStart));
     final int completed = bookings.where((Booking b) => b.isCompleted).length;
     final double hours = bookings
         .where((Booking b) => b.isCompleted || b.isUpcoming)
@@ -86,17 +86,16 @@ class _StudentHomeScreenState extends State<StudentHomeScreen> {
     final String hoursValue = hours == hours.roundToDouble()
         ? '${hours.toInt()}'
         : hours.toStringAsFixed(1);
-    final List<Assignment> dueSoon = assignments.where((Assignment a) {
-      if (a.status == AssignmentStatus.graded) return false;
-      final DateTime due = DateTime(
-        a.dueDate.year,
-        a.dueDate.month,
-        a.dueDate.day,
-      );
-      final int days = due.difference(todayDate).inDays;
-      return days <= 7;
-    }).toList()
-      ..sort((Assignment a, Assignment b) => a.dueDate.compareTo(b.dueDate));
+    final List<Assignment> dueSoon =
+        assignments.where((Assignment a) {
+          if (a.status == AssignmentStatus.graded) return false;
+          final DateTime local = a.dueDate.toLocal();
+          final DateTime due = DateTime(local.year, local.month, local.day);
+          final int days = due.difference(todayDate).inDays;
+          return days <= 7 && days >= -14;
+        }).toList()..sort(
+          (Assignment a, Assignment b) => a.dueDate.compareTo(b.dueDate),
+        );
     final List<Assignment> dueSoonVisible = dueSoon.take(2).toList();
 
     return ScreenScaffold(
@@ -123,9 +122,11 @@ class _StudentHomeScreenState extends State<StudentHomeScreen> {
                       ),
                       const SizedBox(height: 4),
                       Text(
-                        today.isEmpty
-                            ? 'No sessions today. A good day to plan ahead.'
-                            : 'You have ${today.length} session${today.length == 1 ? '' : 's'} today',
+                        today.isNotEmpty
+                            ? 'You have ${today.length} session${today.length == 1 ? '' : 's'} today'
+                            : upcoming.isEmpty
+                            ? 'Nothing booked yet — find your first tutor.'
+                            : 'No sessions today. A good day to plan ahead.',
                         style: text.bodySmall?.copyWith(
                           fontSize: 11.5,
                           color: AppColors.muted,
@@ -143,10 +144,22 @@ class _StudentHomeScreenState extends State<StudentHomeScreen> {
               ],
             ),
             const SizedBox(height: 18),
-            if (upcoming.isNotEmpty) ...<Widget>[
-              _NextSessionCard(bookings: upcoming.take(2).toList()),
-              const SizedBox(height: 16),
-            ],
+            if (upcoming.isNotEmpty)
+              _NextSessionCard(bookings: upcoming.take(2).toList())
+            else
+              _EmptyCard(
+                tint: const SubjectTint(
+                  bg: AppColors.ochreSoft,
+                  fg: AppColors.ochre,
+                ),
+                icon: Icons.event_available_outlined,
+                text: 'No sessions booked yet.',
+                hint: 'Pick a tutor and grab a slot.',
+                actionLabel: 'Browse',
+                onAction: () =>
+                    Navigator.of(context).pushNamed(AppRoutes.browse),
+              ),
+            const SizedBox(height: 16),
             Row(
               children: <Widget>[
                 Expanded(
@@ -193,25 +206,35 @@ class _StudentHomeScreenState extends State<StudentHomeScreen> {
                 ),
               ],
             ),
-            if (dueSoonVisible.isNotEmpty) ...<Widget>[
-              const SizedBox(height: 20),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: <Widget>[
-                  Text('Due soon', style: text.titleLarge),
-                  TextButton(
-                    onPressed: () => Navigator.of(context)
-                        .pushNamed(AppRoutes.studentClassroom),
-                    child: const Text('See all'),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 8),
+            const SizedBox(height: 20),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: <Widget>[
+                Text('Due soon', style: text.titleLarge),
+                TextButton(
+                  onPressed: () =>
+                      Navigator.of(context)
+                          .pushNamed(AppRoutes.studentClassroom),
+                  child: const Text('See all'),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            if (dueSoonVisible.isEmpty)
+              _EmptyCard(
+                tint: const SubjectTint(
+                  bg: AppColors.forestSoft,
+                  fg: AppColors.forest,
+                ),
+                icon: Icons.menu_book_outlined,
+                text: 'Nothing due this week.',
+                hint: 'Assignments from your tutors land here.',
+              )
+            else
               for (int i = 0; i < dueSoonVisible.length; i++) ...<Widget>[
                 _DueSoonRow(assignment: dueSoonVisible[i], now: todayDate),
                 if (i != dueSoonVisible.length - 1) const SizedBox(height: 8),
               ],
-            ],
             const SizedBox(height: 20),
             if (isLoading && tutors.isEmpty)
               const Center(
@@ -343,10 +366,10 @@ class _NextSessionRow extends StatelessWidget {
     final String when = diff.isNegative
         ? 'Now'
         : diff.inMinutes < 60
-            ? 'in ${diff.inMinutes} min'
-            : diff.inHours < 24
-                ? 'in ${diff.inHours} hr${diff.inHours == 1 ? '' : 's'}'
-                : DateFormat('EEE, d MMM').format(booking.slotStart);
+        ? 'in ${diff.inMinutes} min'
+        : diff.inHours < 24
+        ? 'in ${diff.inHours} hr${diff.inHours == 1 ? '' : 's'}'
+        : DateFormat('EEE, d MMM').format(booking.slotStart);
 
     final Widget row = Row(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -407,10 +430,9 @@ class _NextSessionRow extends StatelessWidget {
           SizedBox(
             height: 34,
             child: FilledButton(
-              onPressed: () => Navigator.of(context).pushNamed(
-                AppRoutes.bookingDetail,
-                arguments: booking,
-              ),
+              onPressed: () =>
+                  Navigator.of(context)
+                      .pushNamed(AppRoutes.bookingDetail, arguments: booking),
               style: FilledButton.styleFrom(
                 minimumSize: const Size(0, 34),
                 padding: const EdgeInsets.symmetric(horizontal: 14),
@@ -429,10 +451,9 @@ class _NextSessionRow extends StatelessWidget {
 
     if (showJoin) return row;
     return InkWell(
-      onTap: () => Navigator.of(context).pushNamed(
-        AppRoutes.bookingDetail,
-        arguments: booking,
-      ),
+      onTap: () =>
+          Navigator.of(context)
+              .pushNamed(AppRoutes.bookingDetail, arguments: booking),
       borderRadius: BorderRadius.circular(10),
       child: row,
     );
@@ -448,11 +469,8 @@ class _DueSoonRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final TextTheme text = Theme.of(context).textTheme;
-    final DateTime due = DateTime(
-      assignment.dueDate.year,
-      assignment.dueDate.month,
-      assignment.dueDate.day,
-    );
+    final DateTime local = assignment.dueDate.toLocal();
+    final DateTime due = DateTime(local.year, local.month, local.day);
     final int dayDelta = due.difference(now).inDays;
     final String dueText;
     final Color dueColor;
@@ -464,7 +482,7 @@ class _DueSoonRow extends StatelessWidget {
       dueText = 'overdue · $daysAgo day${daysAgo == 1 ? '' : 's'} ago';
       dueColor = AppColors.danger;
     } else {
-      dueText = 'due ${DateFormat('EEE, d MMM').format(assignment.dueDate)}';
+      dueText = 'due ${DateFormat('EEE, d MMM').format(local)}';
       dueColor = AppColors.muted;
     }
 
@@ -476,10 +494,9 @@ class _DueSoonRow extends StatelessWidget {
       ),
       child: InkWell(
         borderRadius: BorderRadius.circular(14),
-        onTap: () => Navigator.of(context).pushNamed(
-          AppRoutes.assignment,
-          arguments: assignment,
-        ),
+        onTap: () =>
+            Navigator.of(context)
+                .pushNamed(AppRoutes.assignment, arguments: assignment),
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 10),
           child: Row(
@@ -530,6 +547,91 @@ class _DueSoonRow extends StatelessWidget {
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+class _EmptyCard extends StatelessWidget {
+  const _EmptyCard({
+    required this.tint,
+    required this.icon,
+    required this.text,
+    required this.hint,
+    this.actionLabel,
+    this.onAction,
+  });
+
+  final SubjectTint tint;
+  final IconData icon;
+  final String text;
+  final String hint;
+  final String? actionLabel;
+  final VoidCallback? onAction;
+
+  @override
+  Widget build(BuildContext context) {
+    final TextTheme textStyle = Theme.of(context).textTheme;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 10),
+      decoration: BoxDecoration(
+        color: AppColors.card,
+        border: Border.all(color: AppColors.border),
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Row(
+        children: <Widget>[
+          Container(
+            width: 34,
+            height: 34,
+            decoration: BoxDecoration(
+              color: tint.bg,
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: Icon(icon, size: 17, color: tint.fg),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Text(
+                  text,
+                  style: textStyle.bodyMedium?.copyWith(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.ink,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  hint,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: textStyle.bodySmall?.copyWith(
+                    fontSize: 11,
+                    color: AppColors.muted,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          if (actionLabel != null)
+            TextButton(
+              onPressed: onAction,
+              style: TextButton.styleFrom(
+                padding: const EdgeInsets.symmetric(horizontal: 8),
+                minimumSize: const Size(0, 32),
+                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                textStyle: textStyle.labelMedium?.copyWith(
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              child: Text(actionLabel!),
+            ),
+        ],
       ),
     );
   }
