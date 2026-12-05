@@ -4,11 +4,13 @@ import 'package:provider/provider.dart';
 
 import '../core/theme/app_colors.dart';
 import '../models/app_user.dart';
+import '../models/assignment.dart';
 import '../models/booking.dart';
 import '../models/tutor_profile.dart';
 import '../providers/auth_provider.dart';
 import '../providers/booking_provider.dart';
 import '../providers/catalog_provider.dart';
+import '../providers/classroom_provider.dart';
 import '../routing/app_routes.dart';
 import '../widgets/tutor_card.dart';
 import 'screen_scaffold.dart';
@@ -32,6 +34,7 @@ class _StudentHomeScreenState extends State<StudentHomeScreen> {
     final String? uid = context.read<AuthProvider>().currentUser?.uid;
     if (uid != null) {
       context.read<BookingProvider>().watchStudentBookings(uid);
+      context.read<ClassroomProvider>().watchStudentAssignments(uid);
     }
   }
 
@@ -51,8 +54,13 @@ class _StudentHomeScreenState extends State<StudentHomeScreen> {
         context.select<BookingProvider, List<Booking>>(
       (BookingProvider provider) => provider.bookings,
     );
+    final List<Assignment> assignments =
+        context.select<ClassroomProvider, List<Assignment>>(
+      (ClassroomProvider provider) => provider.assignments,
+    );
     final TextTheme text = Theme.of(context).textTheme;
     final DateTime now = DateTime.now();
+    final DateTime todayDate = DateTime(now.year, now.month, now.day);
     final List<Booking> today = bookings
         .where(
           (Booking b) =>
@@ -67,7 +75,6 @@ class _StudentHomeScreenState extends State<StudentHomeScreen> {
         .where((Booking b) => b.isUpcoming)
         .toList()
       ..sort((Booking a, Booking b) => a.slotStart.compareTo(b.slotStart));
-    final Booking? next = upcoming.isEmpty ? null : upcoming.first;
     final int completed = bookings.where((Booking b) => b.isCompleted).length;
     final double hours = bookings
         .where((Booking b) => b.isCompleted || b.isUpcoming)
@@ -79,6 +86,18 @@ class _StudentHomeScreenState extends State<StudentHomeScreen> {
     final String hoursValue = hours == hours.roundToDouble()
         ? '${hours.toInt()}'
         : hours.toStringAsFixed(1);
+    final List<Assignment> dueSoon = assignments.where((Assignment a) {
+      if (a.status == AssignmentStatus.graded) return false;
+      final DateTime due = DateTime(
+        a.dueDate.year,
+        a.dueDate.month,
+        a.dueDate.day,
+      );
+      final int days = due.difference(todayDate).inDays;
+      return days <= 7;
+    }).toList()
+      ..sort((Assignment a, Assignment b) => a.dueDate.compareTo(b.dueDate));
+    final List<Assignment> dueSoonVisible = dueSoon.take(2).toList();
 
     return ScreenScaffold(
       showBack: false,
@@ -124,8 +143,8 @@ class _StudentHomeScreenState extends State<StudentHomeScreen> {
               ],
             ),
             const SizedBox(height: 18),
-            if (next != null) ...<Widget>[
-              _NextSessionCard(booking: next),
+            if (upcoming.isNotEmpty) ...<Widget>[
+              _NextSessionCard(bookings: upcoming.take(2).toList()),
               const SizedBox(height: 16),
             ],
             Row(
@@ -174,6 +193,25 @@ class _StudentHomeScreenState extends State<StudentHomeScreen> {
                 ),
               ],
             ),
+            if (dueSoonVisible.isNotEmpty) ...<Widget>[
+              const SizedBox(height: 20),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: <Widget>[
+                  Text('Due soon', style: text.titleLarge),
+                  TextButton(
+                    onPressed: () => Navigator.of(context)
+                        .pushNamed(AppRoutes.studentClassroom),
+                    child: const Text('See all'),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              for (int i = 0; i < dueSoonVisible.length; i++) ...<Widget>[
+                _DueSoonRow(assignment: dueSoonVisible[i], now: todayDate),
+                if (i != dueSoonVisible.length - 1) const SizedBox(height: 8),
+              ],
+            ],
             const SizedBox(height: 20),
             if (isLoading && tutors.isEmpty)
               const Center(
@@ -198,6 +236,7 @@ class _StudentHomeScreenState extends State<StudentHomeScreen> {
               SizedBox(
                 height: 176,
                 child: ShaderMask(
+                  blendMode: BlendMode.dstIn,
                   shaderCallback: (Rect bounds) {
                     return const LinearGradient(
                       begin: Alignment.centerLeft,
@@ -207,10 +246,9 @@ class _StudentHomeScreenState extends State<StudentHomeScreen> {
                         AppColors.page,
                         AppColors.transparent,
                       ],
-                      stops: <double>[0.0, 0.9, 1.0],
+                      stops: <double>[0.0, 0.86, 1.0],
                     ).createShader(bounds);
                   },
-                  blendMode: BlendMode.dstOut,
                   child: ListView.separated(
                     scrollDirection: Axis.horizontal,
                     padding: const EdgeInsets.only(right: 18),
@@ -266,9 +304,36 @@ class _CircleActionButton extends StatelessWidget {
 }
 
 class _NextSessionCard extends StatelessWidget {
-  const _NextSessionCard({required this.booking});
+  const _NextSessionCard({required this.bookings});
+
+  final List<Booking> bookings;
+
+  @override
+  Widget build(BuildContext context) {
+    final List<Booking> visible = bookings.take(2).toList();
+    return SectionCard(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: <Widget>[
+          for (int i = 0; i < visible.length; i++) ...<Widget>[
+            _NextSessionRow(booking: visible[i], showJoin: i == 0),
+            if (i != visible.length - 1)
+              const Padding(
+                padding: EdgeInsets.symmetric(vertical: 10),
+                child: Divider(height: 1, color: AppColors.border),
+              ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _NextSessionRow extends StatelessWidget {
+  const _NextSessionRow({required this.booking, required this.showJoin});
 
   final Booking booking;
+  final bool showJoin;
 
   @override
   Widget build(BuildContext context) {
@@ -283,62 +348,62 @@ class _NextSessionCard extends StatelessWidget {
                 ? 'in ${diff.inHours} hr${diff.inHours == 1 ? '' : 's'}'
                 : DateFormat('EEE, d MMM').format(booking.slotStart);
 
-    return SectionCard(
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: <Widget>[
-          Container(
-            width: 44,
-            padding: const EdgeInsets.symmetric(vertical: 8),
-            decoration: BoxDecoration(
-              color: AppColors.ochreSoft,
-              borderRadius: BorderRadius.circular(10),
-            ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: <Widget>[
-                Text(
-                  DateFormat('d').format(booking.slotStart),
-                  style: text.titleMedium?.copyWith(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w700,
-                    color: AppColors.ochre,
-                  ),
-                ),
-                Text(
-                  DateFormat('MMM').format(booking.slotStart).toUpperCase(),
-                  style: text.labelSmall?.copyWith(
-                    fontSize: 9,
-                    fontWeight: FontWeight.w600,
-                    color: AppColors.ochre,
-                  ),
-                ),
-              ],
-            ),
+    final Widget row = Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: <Widget>[
+        Container(
+          width: 44,
+          padding: const EdgeInsets.symmetric(vertical: 8),
+          decoration: BoxDecoration(
+            color: AppColors.ochreSoft,
+            borderRadius: BorderRadius.circular(10),
           ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: <Widget>[
-                Text(
-                  '${booking.subject} with ${booking.tutorName}',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: text.titleMedium?.copyWith(color: AppColors.ink),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              Text(
+                DateFormat('d').format(booking.slotStart),
+                style: text.titleMedium?.copyWith(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.ochre,
                 ),
-                const SizedBox(height: 4),
-                Text(
-                  '${DateFormat('h:mm a').format(booking.slotStart)} · $when',
-                  style: text.bodySmall?.copyWith(
-                    fontSize: 11,
-                    color: AppColors.muted,
-                  ),
+              ),
+              Text(
+                DateFormat('MMM').format(booking.slotStart).toUpperCase(),
+                style: text.labelSmall?.copyWith(
+                  fontSize: 9,
+                  fontWeight: FontWeight.w600,
+                  color: AppColors.ochre,
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
-          const SizedBox(width: 8),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              Text(
+                '${booking.subject} with ${booking.tutorName}',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: text.titleMedium?.copyWith(color: AppColors.ink),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                '${DateFormat('h:mm a').format(booking.slotStart)} · $when',
+                style: text.bodySmall?.copyWith(
+                  fontSize: 11,
+                  color: AppColors.muted,
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(width: 8),
+        if (showJoin)
           SizedBox(
             height: 34,
             child: FilledButton(
@@ -356,8 +421,115 @@ class _NextSessionCard extends StatelessWidget {
               ),
               child: const Text('Join'),
             ),
+          )
+        else
+          const Icon(Icons.chevron_right, size: 18, color: AppColors.faint),
+      ],
+    );
+
+    if (showJoin) return row;
+    return InkWell(
+      onTap: () => Navigator.of(context).pushNamed(
+        AppRoutes.bookingDetail,
+        arguments: booking,
+      ),
+      borderRadius: BorderRadius.circular(10),
+      child: row,
+    );
+  }
+}
+
+class _DueSoonRow extends StatelessWidget {
+  const _DueSoonRow({required this.assignment, required this.now});
+
+  final Assignment assignment;
+  final DateTime now;
+
+  @override
+  Widget build(BuildContext context) {
+    final TextTheme text = Theme.of(context).textTheme;
+    final DateTime due = DateTime(
+      assignment.dueDate.year,
+      assignment.dueDate.month,
+      assignment.dueDate.day,
+    );
+    final int dayDelta = due.difference(now).inDays;
+    final String dueText;
+    final Color dueColor;
+    if (dayDelta == 0) {
+      dueText = 'due today';
+      dueColor = AppColors.ochre;
+    } else if (dayDelta < 0) {
+      final int daysAgo = dayDelta.abs();
+      dueText = 'overdue · $daysAgo day${daysAgo == 1 ? '' : 's'} ago';
+      dueColor = AppColors.danger;
+    } else {
+      dueText = 'due ${DateFormat('EEE, d MMM').format(assignment.dueDate)}';
+      dueColor = AppColors.muted;
+    }
+
+    return Material(
+      color: AppColors.card,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(14),
+        side: const BorderSide(color: AppColors.border),
+      ),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(14),
+        onTap: () => Navigator.of(context).pushNamed(
+          AppRoutes.assignment,
+          arguments: assignment,
+        ),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 10),
+          child: Row(
+            children: <Widget>[
+              Container(
+                width: 34,
+                height: 34,
+                decoration: BoxDecoration(
+                  color: AppColors.forestSoft,
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: const Icon(
+                  Icons.menu_book_outlined,
+                  size: 18,
+                  color: AppColors.forest,
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Text(
+                      assignment.title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: text.bodyMedium?.copyWith(
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.ink,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      dueText,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: text.bodySmall?.copyWith(
+                        fontSize: 11,
+                        color: dueColor,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              const Icon(Icons.chevron_right, size: 18, color: AppColors.faint),
+            ],
           ),
-        ],
+        ),
       ),
     );
   }
