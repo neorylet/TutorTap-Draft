@@ -1,9 +1,10 @@
-import 'dart:async';
+﻿import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
+import '../core/theme/app_colors.dart';
 import '../models/app_user.dart';
 import '../models/booking.dart';
 import '../providers/auth_provider.dart';
@@ -104,181 +105,126 @@ class _TutorDashboardScreenState extends State<TutorDashboardScreen> {
     final AppUser? user = context.select<AuthProvider, AppUser?>(
       (AuthProvider provider) => provider.currentUser,
     );
+    final TextTheme text = Theme.of(context).textTheme;
+    final List<Booking> pending = _bookings
+        .where((Booking b) => b.status == BookingStatus.pending)
+        .toList(growable: false)
+      ..sort((Booking a, Booking b) => a.slotStart.compareTo(b.slotStart));
     final List<Booking> upcoming = _bookings
-        .where((Booking b) => b.isUpcoming)
+        .where((Booking b) => b.isUpcoming && b.status != BookingStatus.pending)
         .toList(growable: false)
-      ..sort((a, b) => a.slotStart.compareTo(b.slotStart));
-    final List<Booking> past = _bookings
-        .where((Booking b) => !b.isUpcoming)
-        .toList(growable: false)
-      ..sort((a, b) => b.slotStart.compareTo(a.slotStart));
-    final double earned = _bookings
+      ..sort((Booking a, Booking b) => a.slotStart.compareTo(b.slotStart));
+    final DateTime now = DateTime.now();
+    final List<Booking> today = upcoming
+        .where(
+          (Booking b) =>
+              b.slotStart.year == now.year &&
+              b.slotStart.month == now.month &&
+              b.slotStart.day == now.day,
+        )
+        .toList(growable: false);
+    final List<Booking> completed = _bookings
         .where((Booking b) => b.isCompleted)
-        .fold<double>(0, (double sum, Booking b) => sum + b.tutorPayout);
+        .toList(growable: false);
+    final double earned = completed.fold<double>(
+      0,
+      (double sum, Booking b) => sum + b.tutorPayout,
+    );
+    final double commission = completed.fold<double>(
+      0,
+      (double sum, Booking b) => sum + b.commissionAmount,
+    );
+    final double avg = completed.isEmpty ? 0 : earned / completed.length;
 
     return ScreenScaffold(
       title: 'Hi, ${user?.displayName.split(' ').first ?? 'tutor'}',
-      subtitle: 'Your teaching hub.',
+      subtitle: today.isEmpty
+          ? 'No sessions today.'
+          : 'You have ${today.length} session${today.length == 1 ? '' : 's'} today',
       showBack: false,
       body: SingleChildScrollView(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[
-            Row(
-              children: <Widget>[
-                Expanded(
-                  child: _StatCard(
-                    label: 'Active sessions',
-                    value: '${upcoming.length}',
-                    icon: Icons.calendar_month_outlined,
-                  ),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: _StatCard(
-                    label: 'Earned',
-                    value: '₱${earned.toStringAsFixed(0)}',
-                    icon: Icons.account_balance_wallet_outlined,
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 14),
-            Text('Quick actions', style: Theme.of(context).textTheme.titleLarge),
-            const SizedBox(height: 10),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: <Widget>[
-                ActionChip(
-                  label: const Text('Availability'),
-                  onPressed: () => Navigator.of(context)
-                      .pushNamed(AppRoutes.tutorAvailability),
-                ),
-                ActionChip(
-                  label: const Text('Students'),
-                  onPressed: () =>
-                      Navigator.of(context).pushNamed(AppRoutes.tutorStudents),
-                ),
-                ActionChip(
-                  label: const Text('Earnings'),
-                  onPressed: () =>
-                      Navigator.of(context).pushNamed(AppRoutes.tutorEarnings),
-                ),
-              ],
+            _EarningsCard(
+              earned: earned,
+              sessions: completed.length,
+              commission: commission,
+              average: avg,
             ),
             const SizedBox(height: 18),
-            Text('Upcoming', style: Theme.of(context).textTheme.titleLarge),
+            Text('Today\'s sessions', style: text.titleLarge),
             const SizedBox(height: 10),
-            if (upcoming.isEmpty)
-              const EmptyHint(message: 'No upcoming sessions.')
+            if (today.isEmpty)
+              const EmptyHint(
+                icon: Icons.event_available_outlined,
+                title: 'No sessions today',
+                message: 'Upcoming sessions will appear here.',
+              )
             else
-              ...upcoming.take(5).map(
-                    (Booking booking) => Padding(
-                      padding: const EdgeInsets.only(bottom: 8),
-                      child: InkWell(
-                        borderRadius: BorderRadius.circular(16),
-                        onTap: () => Navigator.of(context).pushNamed(
-                          AppRoutes.bookingDetail,
-                          arguments: booking,
-                        ),
-                        child: SectionCard(
-                          child: Row(
-                            children: <Widget>[
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: <Widget>[
-                                    Text(booking.studentName),
-                                    const SizedBox(height: 4),
-                                    Text(
-                                      DateFormat('EEE d MMM · h:mm a')
-                                          .format(booking.slotStart),
-                                      style: Theme.of(context)
-                                          .textTheme
-                                          .bodySmall,
-                                    ),
-                                    if (booking.isRescheduled) ...<Widget>[
-                                      const SizedBox(height: 2),
-                                      Text(
-                                        booking.rescheduleSummary,
-                                        style: Theme.of(context)
-                                            .textTheme
-                                            .bodySmall,
-                                      ),
-                                    ],
-                                  ],
-                                ),
-                              ),
-                              StatusBadge.fromStatus(booking.status.value),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-            const SizedBox(height: 12),
-            Text('Past', style: Theme.of(context).textTheme.titleLarge),
-            const SizedBox(height: 10),
-            if (past.isEmpty)
-              const EmptyHint(message: 'No past sessions.')
-            else
-              ...past.map(
+              ...today.map(
                 (Booking booking) => Padding(
                   padding: const EdgeInsets.only(bottom: 8),
-                  child: InkWell(
-                    borderRadius: BorderRadius.circular(16),
+                  child: _SessionRow(
+                    booking: booking,
+                    trailing: booking.canBeCompleted
+                        ? _SmallAction(
+                            label: _completing.contains(booking.id) ? 'Saving...' : 'Complete',
+                            primary: true,
+                            onTap: _completing.contains(booking.id)
+                                ? null
+                                : () => _markComplete(booking),
+                          )
+                        : StatusBadge.fromStatus(booking.status.value),
                     onTap: () => Navigator.of(context).pushNamed(
                       AppRoutes.bookingDetail,
                       arguments: booking,
                     ),
-                    child: SectionCard(
-                      child: Row(
-                        children: <Widget>[
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: <Widget>[
-                                Text(booking.studentName),
-                                const SizedBox(height: 4),
-                                Text(
-                                  DateFormat('EEE d MMM · h:mm a')
-                                      .format(booking.slotStart),
-                                  style: Theme.of(context).textTheme.bodySmall,
-                                ),
-                              ],
-                            ),
-                          ),
-                          if (booking.canBeCompleted)
-                            TextButton(
-                              onPressed: _completing.contains(booking.id)
-                                  ? null
-                                  : () => _markComplete(booking),
-                              child: Text(
-                                _completing.contains(booking.id)
-                                    ? 'Saving…'
-                                    : 'Mark complete',
-                              ),
-                            )
-                          else if (booking.isCancelled)
-                            Text(
-                              booking.cancellationSummary,
-                              style: Theme.of(context).textTheme.bodySmall,
-                            )
-                          else
-                            StatusBadge.fromStatus(booking.status.value),
-                        ],
-                      ),
+                  ),
+                ),
+              ),
+            if (pending.isNotEmpty) ...<Widget>[
+              const SizedBox(height: 10),
+              Text('Pending requests', style: text.titleLarge),
+              const SizedBox(height: 10),
+              ...pending.map(
+                (Booking booking) => Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: _SessionRow(
+                    booking: booking,
+                    trailing: StatusBadge.fromStatus(booking.status.value),
+                    onTap: () => Navigator.of(context).pushNamed(
+                      AppRoutes.bookingDetail,
+                      arguments: booking,
                     ),
                   ),
                 ),
               ),
+            ],
+            const SizedBox(height: 10),
+            Text('Upcoming', style: text.titleLarge),
+            const SizedBox(height: 10),
+            if (upcoming.isEmpty)
+              const EmptyHint(message: 'No upcoming sessions.')
+            else
+              ...upcoming.take(6).map(
+                    (Booking booking) => Padding(
+                      padding: const EdgeInsets.only(bottom: 8),
+                      child: _SessionRow(
+                        booking: booking,
+                        trailing: StatusBadge.fromStatus(booking.status.value),
+                        onTap: () => Navigator.of(context).pushNamed(
+                          AppRoutes.bookingDetail,
+                          arguments: booking,
+                        ),
+                      ),
+                    ),
+                  ),
             const SizedBox(height: 12),
             PillButton(
               label: 'Open classroom',
               variant: PillButtonVariant.secondary,
-              onPressed: () =>
-                  Navigator.of(context).pushNamed(AppRoutes.tutorClassroom),
+              onPressed: () => Navigator.of(context).pushNamed(AppRoutes.tutorClassroom),
             ),
           ],
         ),
@@ -287,35 +233,212 @@ class _TutorDashboardScreenState extends State<TutorDashboardScreen> {
   }
 }
 
-class _StatCard extends StatelessWidget {
-  const _StatCard({
-    required this.label,
-    required this.value,
-    required this.icon,
+class _EarningsCard extends StatelessWidget {
+  const _EarningsCard({
+    required this.earned,
+    required this.sessions,
+    required this.commission,
+    required this.average,
   });
 
-  final String label;
-  final String value;
-  final IconData icon;
+  final double earned;
+  final int sessions;
+  final double commission;
+  final double average;
 
   @override
   Widget build(BuildContext context) {
+    final TextTheme text = Theme.of(context).textTheme;
+    final TextStyle label = text.bodySmall!.copyWith(
+      fontSize: 8.5,
+      letterSpacing: 0.6,
+      fontWeight: FontWeight.w600,
+      color: AppColors.onForest.withValues(alpha: 0.72),
+    );
+    final TextStyle value = text.titleMedium!.copyWith(
+      fontSize: 13,
+      fontWeight: FontWeight.w700,
+      color: AppColors.onForest,
+    );
     return Container(
-      padding: const EdgeInsets.all(12),
+      padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.primaryContainer,
-        borderRadius: BorderRadius.circular(16),
+        color: AppColors.forest,
+        borderRadius: BorderRadius.circular(18),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
-          Icon(icon, size: 18),
-          const SizedBox(height: 8),
-          Text(value, style: Theme.of(context).textTheme.headlineSmall),
-          const SizedBox(height: 2),
-          Text(label, style: Theme.of(context).textTheme.labelSmall),
+          Text('EARNINGS', style: label),
+          const SizedBox(height: 6),
+          Text(
+            'PHP ${earned.toStringAsFixed(0)}',
+            style: text.headlineLarge?.copyWith(
+              fontSize: 24,
+              fontWeight: FontWeight.w700,
+              color: AppColors.onForest,
+            ),
+          ),
+          const SizedBox(height: 14),
+          Container(height: 1, color: AppColors.onForest.withValues(alpha: 0.2)),
+          const SizedBox(height: 12),
+          Row(
+            children: <Widget>[
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Text('SESSIONS', style: label),
+                    const SizedBox(height: 4),
+                    Text('$sessions', style: value),
+                  ],
+                ),
+              ),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Text('PLATFORM FEE (12%)', style: label),
+                    const SizedBox(height: 4),
+                    Text('PHP ${commission.toStringAsFixed(0)}', style: value),
+                  ],
+                ),
+              ),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Text('AVG / SESSION', style: label),
+                    const SizedBox(height: 4),
+                    Text('PHP ${average.toStringAsFixed(0)}', style: value),
+                  ],
+                ),
+              ),
+            ],
+          ),
         ],
       ),
+    );
+  }
+}
+
+class _SessionRow extends StatelessWidget {
+  const _SessionRow({
+    required this.booking,
+    required this.trailing,
+    required this.onTap,
+  });
+
+  final Booking booking;
+  final Widget trailing;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final TextTheme text = Theme.of(context).textTheme;
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(16),
+      child: SectionCard(
+        child: Row(
+          children: <Widget>[
+            Container(
+              width: 52,
+              padding: const EdgeInsets.symmetric(vertical: 8),
+              decoration: BoxDecoration(
+                color: AppColors.cardAlt,
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: <Widget>[
+                  Text(
+                    DateFormat('h:mm').format(booking.slotStart),
+                    style: text.labelMedium?.copyWith(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.ink,
+                    ),
+                  ),
+                  Text(
+                    DateFormat('a').format(booking.slotStart),
+                    style: text.bodySmall?.copyWith(
+                      fontSize: 9,
+                      color: AppColors.muted,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  Text(
+                    booking.studentName,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: text.titleMedium?.copyWith(color: AppColors.ink),
+                  ),
+                  const SizedBox(height: 3),
+                  Text(
+                    booking.subject,
+                    style: text.bodySmall?.copyWith(color: AppColors.muted),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 8),
+            trailing,
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _SmallAction extends StatelessWidget {
+  const _SmallAction({
+    required this.label,
+    required this.primary,
+    required this.onTap,
+  });
+
+  final String label;
+  final bool primary;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final TextStyle style = Theme.of(context).textTheme.labelMedium!.copyWith(
+          fontSize: 12,
+          fontWeight: FontWeight.w600,
+          color: primary ? AppColors.onForest : AppColors.forest,
+        );
+    return SizedBox(
+      height: 36,
+      child: primary
+          ? FilledButton(
+              onPressed: onTap,
+              style: FilledButton.styleFrom(
+                minimumSize: const Size(0, 36),
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                textStyle: style,
+              ),
+              child: Text(label),
+            )
+          : OutlinedButton(
+              onPressed: onTap,
+              style: OutlinedButton.styleFrom(
+                minimumSize: const Size(0, 36),
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                side: const BorderSide(color: AppColors.border),
+                foregroundColor: AppColors.forest,
+                textStyle: style,
+              ),
+              child: Text(label),
+            ),
     );
   }
 }
