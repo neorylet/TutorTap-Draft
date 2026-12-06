@@ -770,6 +770,8 @@ class FirestoreService {
         'createdAt': FieldValue.serverTimestamp(),
       });
       transaction.set(chatRef, <String, dynamic>{
+        'chatId': chatId,
+        'participants': participants,
         'lastMessage': preview,
         'lastSenderId': senderId,
         'updatedAt': FieldValue.serverTimestamp(),

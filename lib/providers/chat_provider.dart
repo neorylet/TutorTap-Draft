@@ -1,4 +1,4 @@
-﻿import 'dart:async';
+import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 
@@ -35,7 +35,7 @@ class ChatProvider extends ChangeNotifier {
     _uid = uid;
     _isLoading = true;
     _error = null;
-    _notify();
+    scheduleMicrotask(_notify);
     _chatsSubscription = _firestoreService.watchChatsForUser(uid).listen(
       (List<Chat> chats) {
         _chats
@@ -116,23 +116,11 @@ class ChatProvider extends ChangeNotifier {
       _notify();
       return false;
     }
-    List<String> participants = <String>[];
-    if (_messages.isNotEmpty) {
-      participants = _messages.first.participants;
-    } else {
-      for (final Chat chat in _chats) {
-        if (chat.chatId == chatId) {
-          participants = chat.participants;
-          break;
-        }
-      }
-    }
-    if (participants.isEmpty) {
-      final List<String> parts = chatId.split('_');
-      if (parts.length == 2 && parts.contains(_uid)) {
-        participants = parts;
-      }
-    }
+    final List<String> parts = chatId.split('_');
+    final List<String> participants =
+        parts.length == 2 && parts.contains(_uid)
+            ? (List<String>.from(parts)..sort())
+            : <String>[];
     if (participants.isEmpty) {
       _error = 'Conversation is not ready.';
       _notify();

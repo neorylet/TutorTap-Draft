@@ -1,4 +1,4 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
@@ -27,6 +27,7 @@ class _ChatScreenState extends State<ChatScreen> {
 
   bool _initialized = false;
   bool _sending = false;
+  bool _chatReady = false;
   String? _lastMarkedId;
   String _chatId = '';
   String _myUid = '';
@@ -48,8 +49,14 @@ class _ChatScreenState extends State<ChatScreen> {
     _myUid = me.uid;
     _chatId = Chat.idFor(_myUid, widget.args.peerUid);
     context.read<ChatProvider>().watchMessages(_chatId);
-    context.read<FirestoreService>().markChatRead(_chatId, _myUid);
     _ensureChat(me);
+  }
+
+  Future<void> _markRead() async {
+    if (!mounted || !_chatReady || _chatId.isEmpty || _myUid.isEmpty) return;
+    try {
+      await context.read<FirestoreService>().markChatRead(_chatId, _myUid);
+    } on Object catch (_) {}
   }
 
   Future<void> _ensureChat(AppUser me) async {
@@ -62,19 +69,24 @@ class _ChatScreenState extends State<ChatScreen> {
       peerName: widget.args.peerName,
       peerAvatar: widget.args.peerAvatarUrl,
     );
-    if (!mounted || ok) return;
-    final String message = provider.error ?? 'Could not start conversation.';
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+    if (!mounted) return;
+    if (!ok) {
+      final String message = provider.error ?? 'Could not start conversation.';
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+      return;
+    }
+    setState(() => _chatReady = true);
+    await _markRead();
   }
 
   void _maybeMarkRead(List<Message> messages) {
     if (_myUid.isEmpty || _chatId.isEmpty || messages.isEmpty) return;
+    if (!_chatReady) return;
     final String latestId = messages.first.id;
     if (latestId == _lastMarkedId) return;
     _lastMarkedId = latestId;
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
-      context.read<FirestoreService>().markChatRead(_chatId, _myUid);
+      _markRead();
     });
   }
 
@@ -125,6 +137,7 @@ class _ChatScreenState extends State<ChatScreen> {
             controller: _controller,
             focusNode: _focusNode,
             sending: _sending,
+            ready: _chatReady,
             onChanged: () => setState(() {}),
             onSend: _send,
           ),
@@ -315,6 +328,7 @@ class _Composer extends StatelessWidget {
     required this.controller,
     required this.focusNode,
     required this.sending,
+    required this.ready,
     required this.onChanged,
     required this.onSend,
   });
@@ -322,12 +336,13 @@ class _Composer extends StatelessWidget {
   final TextEditingController controller;
   final FocusNode focusNode;
   final bool sending;
+  final bool ready;
   final VoidCallback onChanged;
   final VoidCallback onSend;
 
   @override
   Widget build(BuildContext context) {
-    final bool canSend = controller.text.trim().isNotEmpty && !sending;
+    final bool canSend = controller.text.trim().isNotEmpty && !sending && ready;
     return Container(
       decoration: const BoxDecoration(
         color: AppColors.card,
