@@ -5,10 +5,12 @@ import '../core/constants/app_constants.dart';
 import '../core/utils/firestore_value.dart';
 import '../models/assignment.dart';
 import '../models/booking.dart';
+import '../models/chat.dart';
 import '../models/classroom_module.dart';
 import '../models/course.dart';
 import '../models/exam.dart';
 import '../models/flashcard_deck.dart';
+import '../models/message.dart';
 import '../models/mock_exam.dart';
 import '../models/review.dart';
 import '../models/time_slot.dart';
@@ -61,6 +63,10 @@ class FirestoreService {
       _firestore.collection('reviews');
   CollectionReference<Map<String, dynamic>> get verificationRequests =>
       _firestore.collection('verification_requests');
+  CollectionReference<Map<String, dynamic>> get chats =>
+      _firestore.collection('chats');
+  CollectionReference<Map<String, dynamic>> get messages =>
+      _firestore.collection('messages');
 
   Future<TutorPage> fetchVerifiedTutors({
     int limit = AppConstants.catalogPageSize,
@@ -692,4 +698,127 @@ class FirestoreService {
         )
         .toList(growable: true);
   }
+
+  Stream<List<Chat>> watchChatsForUser(String uid) {
+    return chats
+        .where('participants', arrayContains: uid)
+        .snapshots()
+        .map(_chatsFromSnapshot);
+  }
+
+  Stream<List<Message>> watchMessagesForChat(String chatId, {int limit = 30}) {
+    return messages
+        .where('chatId', isEqualTo: chatId)
+        .orderBy('createdAt', descending: true)
+        .limit(limit)
+        .snapshots()
+        .map(_messagesFromSnapshot);
+  }
+
+  Future<void> ensureChat({
+    required String myUid,
+    required String myName,
+    String? myAvatar,
+    required String peerUid,
+    required String peerName,
+    String? peerAvatar,
+  }) {
+    final String chatId = Chat.idFor(myUid, peerUid);
+    final List<String> participants = <String>[myUid, peerUid]..sort();
+    final Map<String, String> names = <String, String>{
+      myUid: myName,
+      peerUid: peerName,
+    };
+    final Map<String, String> avatars = <String, String>{};
+    if (myAvatar != null && myAvatar.isNotEmpty) {
+      avatars[myUid] = myAvatar;
+    }
+    if (peerAvatar != null && peerAvatar.isNotEmpty) {
+      avatars[peerUid] = peerAvatar;
+    }
+    return chats.doc(chatId).set(<String, dynamic>{
+      'chatId': chatId,
+      'participants': participants,
+      'names': names,
+      'avatars': avatars,
+    }, SetOptions(merge: true));
+  }
+
+  Future<void> sendMessage({
+    required String chatId,
+    required List<String> participants,
+    required String senderId,
+    required String text,
+  }) async {
+    final String trimmed = text.trim();
+    if (trimmed.isEmpty) {
+      throw ArgumentError('Message text cannot be empty.');
+    }
+    final String collapsed = trimmed.replaceAll(RegExp(r'\s+'), ' ');
+    final String preview = collapsed.length > 120
+        ? '${collapsed.substring(0, 120)}…'
+        : collapsed;
+    final DocumentReference<Map<String, dynamic>> messageRef = messages.doc();
+    final DocumentReference<Map<String, dynamic>> chatRef = chats.doc(chatId);
+
+    await _firestore.runTransaction<void>((Transaction transaction) async {
+      transaction.set(messageRef, <String, dynamic>{
+        'chatId': chatId,
+        'participants': participants,
+        'senderId': senderId,
+        'text': trimmed,
+        'createdAt': FieldValue.serverTimestamp(),
+      });
+      transaction.set(chatRef, <String, dynamic>{
+        'lastMessage': preview,
+        'lastSenderId': senderId,
+        'updatedAt': FieldValue.serverTimestamp(),
+      }, SetOptions(merge: true));
+    });
+  }
+
+  Future<void> markChatRead(String chatId, String uid) {
+    return chats.doc(chatId).set(<String, dynamic>{
+      'lastReadAt': <String, dynamic>{
+        uid: FieldValue.serverTimestamp(),
+      },
+    }, SetOptions(merge: true));
+  }
+
+  List<Chat> _chatsFromSnapshot(
+    QuerySnapshot<Map<String, dynamic>> snapshot,
+  ) {
+    final List<Chat> items = snapshot.docs
+        .map(
+          (QueryDocumentSnapshot<Map<String, dynamic>> doc) => Chat.fromMap(
+            <String, dynamic>{
+              ...doc.data(),
+              'chatId': stringFrom(doc.data()['chatId'], doc.id),
+            },
+          ),
+        )
+        .toList(growable: true);
+    items.sort((Chat a, Chat b) {
+      final DateTime aTime = a.updatedAt ?? DateTime.fromMillisecondsSinceEpoch(0);
+      final DateTime bTime = b.updatedAt ?? DateTime.fromMillisecondsSinceEpoch(0);
+      return bTime.compareTo(aTime);
+    });
+    return items;
+  }
+
+  List<Message> _messagesFromSnapshot(
+    QuerySnapshot<Map<String, dynamic>> snapshot,
+  ) {
+    return snapshot.docs
+        .map(
+          (QueryDocumentSnapshot<Map<String, dynamic>> doc) => Message.fromMap(
+            <String, dynamic>{
+              ...doc.data(),
+              'id': doc.id,
+            },
+          ),
+        )
+        .toList(growable: false);
+  }
+
 }
