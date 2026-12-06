@@ -1,10 +1,13 @@
 import 'package:flutter/material.dart';
 
+import '../models/chat_args.dart';
 import '../models/course.dart';
 import '../screens/assignment.dart';
 import '../screens/booking_detail.dart';
 import '../screens/bookings.dart';
 import '../screens/browse.dart';
+import '../screens/chat_screen.dart';
+import '../screens/chats_screen.dart';
 import '../screens/checkout.dart';
 import '../screens/confirmation.dart';
 import '../screens/course_detail_screen.dart';
@@ -41,6 +44,8 @@ abstract final class AppRoutes {
   static const String confirmation = '/confirmation';
   static const String bookings = '/bookings';
   static const String bookingDetail = '/booking-detail';
+  static const String chats = '/chats';
+  static const String chat = '/chat';
   static const String reschedule = '/reschedule';
   static const String studentClassroom = '/student-classroom';
   static const String assignment = '/assignment';
@@ -72,6 +77,17 @@ abstract final class AppRoutes {
     confirmation: (BuildContext context) => const ConfirmationScreen(),
     bookings: (BuildContext context) => const BookingsScreen(),
     bookingDetail: (BuildContext context) => const BookingDetailScreen(),
+    chats: (BuildContext context) => const ChatsScreen(),
+    chat: (BuildContext context) {
+      final ChatArgs? args =
+          ModalRoute.of(context)?.settings.arguments as ChatArgs?;
+      if (args == null) {
+        return const Scaffold(
+          body: Center(child: Text('Conversation not found')),
+        );
+      }
+      return ChatScreen(args: args);
+    },
     reschedule: (BuildContext context) => const RescheduleScreen(),
     studentClassroom: (BuildContext context) => const StudentClassroomScreen(),
     assignment: (BuildContext context) => const AssignmentScreen(),

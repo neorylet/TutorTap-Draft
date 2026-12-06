@@ -1,4 +1,4 @@
-﻿import 'package:firebase_core/firebase_core.dart';
+import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -7,6 +7,7 @@ import 'core/theme/app_theme.dart';
 import 'providers/auth_provider.dart';
 import 'providers/booking_provider.dart';
 import 'providers/catalog_provider.dart';
+import 'providers/chat_provider.dart';
 import 'providers/classroom_provider.dart';
 import 'providers/study_provider.dart';
 import 'routing/app_routes.dart';
@@ -74,6 +75,9 @@ class TutorTapApp extends StatelessWidget {
         ),
         ChangeNotifierProvider<StudyProvider>(
           create: (_) => StudyProvider(firestoreService),
+        ),
+        ChangeNotifierProvider<ChatProvider>(
+          create: (_) => ChatProvider(firestoreService),
         ),
       ],
       child: MaterialApp(
