@@ -5,7 +5,9 @@ import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
 import '../models/booking.dart';
+import '../models/chat_args.dart';
 import '../providers/auth_provider.dart';
+import '../routing/app_routes.dart';
 import '../services/firestore_service.dart';
 import '../widgets/status_badge.dart';
 import 'screen_scaffold.dart';
@@ -114,6 +116,23 @@ class _StudentDetailScreenState extends State<StudentDetailScreen> {
       subtitle: _studentId.isEmpty
           ? 'Student profile'
           : 'ID: ${_studentId.substring(0, _studentId.length > 8 ? 8 : _studentId.length)}',
+      actions: <Widget>[
+        IconButton(
+          tooltip: 'Message',
+          onPressed: _studentId.isEmpty
+              ? null
+              : () {
+                  Navigator.of(context).pushNamed(
+                    AppRoutes.chat,
+                    arguments: ChatArgs(
+                      peerUid: _studentId,
+                      peerName: _studentName,
+                    ),
+                  );
+                },
+          icon: const Icon(Icons.chat_bubble_outline_rounded),
+        ),
+      ],
       body: !_loaded
           ? const Center(child: CircularProgressIndicator())
           : _bookings.isEmpty

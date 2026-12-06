@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 
 import '../core/constants/cloudinary_config.dart';
 import '../core/theme/app_colors.dart';
+import '../models/app_user.dart';
 import '../models/chat.dart';
 import '../models/chat_args.dart';
 import '../providers/auth_provider.dart';
@@ -35,9 +36,10 @@ class _ChatsScreenState extends State<ChatsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final String? uid = context.select<AuthProvider, String?>(
-      (AuthProvider provider) => provider.currentUser?.uid,
+    final AppUser? me = context.select<AuthProvider, AppUser?>(
+      (AuthProvider provider) => provider.currentUser,
     );
+    final String? uid = me?.uid;
     final List<Chat> chats = context.select<ChatProvider, List<Chat>>(
       (ChatProvider provider) => provider.chats,
     );
@@ -48,6 +50,10 @@ class _ChatsScreenState extends State<ChatsScreen> {
       (ChatProvider provider) => provider.error,
     );
     final TextTheme text = Theme.of(context).textTheme;
+    final bool isTutor = me?.role == UserRole.tutor;
+    final String emptyMessage = isTutor
+        ? 'Open a student from your Students tab and tap the message icon to start a conversation.'
+        : 'Open a tutor profile and tap the message icon to start a conversation.';
 
     return ScreenScaffold(
       title: 'Messages',
@@ -85,10 +91,9 @@ class _ChatsScreenState extends State<ChatsScreen> {
             );
           }
           if (chats.isEmpty) {
-            return const EmptyHint(
+            return EmptyHint(
               title: 'No messages yet',
-              message:
-                  'Open a tutor profile and tap the message icon to start a conversation.',
+              message: emptyMessage,
               icon: Icons.forum_outlined,
             );
           }
@@ -163,7 +168,7 @@ class _ChatRow extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                     style: text.bodyMedium?.copyWith(
                       fontSize: 12.5,
-                      fontWeight: FontWeight.w600,
+                      fontWeight: unread ? FontWeight.w700 : FontWeight.w600,
                       color: AppColors.ink,
                     ),
                   ),
@@ -174,7 +179,9 @@ class _ChatRow extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                     style: text.bodySmall?.copyWith(
                       fontSize: 11,
-                      color: AppColors.muted,
+                      color: unread ? AppColors.ink : AppColors.muted,
+                      fontWeight:
+                          unread ? FontWeight.w500 : FontWeight.w400,
                     ),
                   ),
                 ],
@@ -191,15 +198,19 @@ class _ChatRow extends StatelessWidget {
                     color: AppColors.faint,
                   ),
                 ),
-                const SizedBox(height: 8),
+                const SizedBox(height: 4),
                 SizedBox(
-                  width: 8,
-                  height: 8,
+                  width: 9,
+                  height: 9,
                   child: unread
-                      ? const DecoratedBox(
+                      ? DecoratedBox(
                           decoration: BoxDecoration(
                             color: AppColors.forest,
                             shape: BoxShape.circle,
+                            border: Border.all(
+                              color: AppColors.page,
+                              width: 1.5,
+                            ),
                           ),
                         )
                       : null,
@@ -234,44 +245,52 @@ class _Avatar extends StatelessWidget {
   Widget build(BuildContext context) {
     final String initials = _initialsFor(name);
     final String? url = avatarUrl;
-    return Container(
-      width: 40,
-      height: 40,
-      decoration: BoxDecoration(
-        color: AppColors.forestSoft,
-        shape: BoxShape.circle,
-        border: Border.all(color: AppColors.borderSoft),
-      ),
-      clipBehavior: Clip.antiAlias,
-      alignment: Alignment.center,
-      child: url == null || url.isEmpty
-          ? Text(
+    if (url != null && url.isNotEmpty) {
+      return ClipOval(
+        child: CachedNetworkImage(
+          imageUrl: CloudinaryConfig.avatarUrl(url),
+          width: 40,
+          height: 40,
+          fit: BoxFit.cover,
+          placeholder: (BuildContext context, String _) => CircleAvatar(
+            radius: 20,
+            backgroundColor: AppColors.forestSoft,
+            child: Text(
               initials,
-              style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                    color: AppColors.forest,
-                    fontWeight: FontWeight.w700,
-                  ),
-            )
-          : CachedNetworkImage(
-              imageUrl: CloudinaryConfig.avatarUrl(url),
-              width: 40,
-              height: 40,
-              fit: BoxFit.cover,
-              placeholder: (BuildContext context, String _) => Text(
-                initials,
-                style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                      color: AppColors.forest,
-                      fontWeight: FontWeight.w700,
-                    ),
-              ),
-              errorWidget: (BuildContext context, String _, Object _) => Text(
-                initials,
-                style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                      color: AppColors.forest,
-                      fontWeight: FontWeight.w700,
-                    ),
+              style: const TextStyle(
+                color: AppColors.forest,
+                fontWeight: FontWeight.w700,
+                fontSize: 15,
               ),
             ),
+          ),
+          errorWidget: (BuildContext context, String _, Object _) =>
+              CircleAvatar(
+            radius: 20,
+            backgroundColor: AppColors.forestSoft,
+            child: Text(
+              initials,
+              style: const TextStyle(
+                color: AppColors.forest,
+                fontWeight: FontWeight.w700,
+                fontSize: 15,
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+    return CircleAvatar(
+      radius: 20,
+      backgroundColor: AppColors.forestSoft,
+      child: Text(
+        initials,
+        style: const TextStyle(
+          color: AppColors.forest,
+          fontWeight: FontWeight.w700,
+          fontSize: 15,
+        ),
+      ),
     );
   }
 

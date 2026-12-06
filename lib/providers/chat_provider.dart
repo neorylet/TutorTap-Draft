@@ -57,13 +57,14 @@ class ChatProvider extends ChangeNotifier {
     );
   }
 
-  void watchMessages(String chatId) {
+  void watchMessages(String chatId, String uid) {
     _messagesSubscription?.cancel();
     _activeChatId = chatId;
+    _uid = uid;
     _isLoading = true;
     _error = null;
-    _notify();
-    _messagesSubscription = _firestoreService.watchMessagesForChat(chatId).listen(
+    scheduleMicrotask(_notify);
+    _messagesSubscription = _firestoreService.watchMessagesForChat(chatId, uid).listen(
       (List<Message> messages) {
         _messages
           ..clear()

@@ -36,6 +36,7 @@ class _TutorDashboardScreenState extends State<TutorDashboardScreen> {
     _initialized = true;
     final String? uid = context.read<AuthProvider>().currentUser?.uid;
     if (uid != null) {
+      context.read<ChatProvider>().watchChats(uid);
       _subscription = context
           .read<FirestoreService>()
           .watchBookingsForTutor(uid)
@@ -155,18 +156,17 @@ class _TutorDashboardScreenState extends State<TutorDashboardScreen> {
               onPressed: () => Navigator.of(context).pushNamed(AppRoutes.chats),
             ),
             if (unreadChatCount > 0)
-              const Positioned(
+              Positioned(
                 top: 8,
                 right: 8,
                 child: IgnorePointer(
-                  child: SizedBox(
-                    width: 7,
-                    height: 7,
-                    child: DecoratedBox(
-                      decoration: BoxDecoration(
-                        color: AppColors.forest,
-                        shape: BoxShape.circle,
-                      ),
+                  child: Container(
+                    width: 9,
+                    height: 9,
+                    decoration: BoxDecoration(
+                      color: AppColors.forest,
+                      shape: BoxShape.circle,
+                      border: Border.all(color: AppColors.page, width: 1.5),
                     ),
                   ),
                 ),

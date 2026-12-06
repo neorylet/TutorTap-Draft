@@ -48,7 +48,7 @@ class _ChatScreenState extends State<ChatScreen> {
     if (me == null) return;
     _myUid = me.uid;
     _chatId = Chat.idFor(_myUid, widget.args.peerUid);
-    context.read<ChatProvider>().watchMessages(_chatId);
+    context.read<ChatProvider>().watchMessages(_chatId, _myUid);
     _ensureChat(me);
   }
 

@@ -706,9 +706,14 @@ class FirestoreService {
         .map(_chatsFromSnapshot);
   }
 
-  Stream<List<Message>> watchMessagesForChat(String chatId, {int limit = 30}) {
+  Stream<List<Message>> watchMessagesForChat(
+    String chatId,
+    String uid, {
+    int limit = 30,
+  }) {
     return messages
         .where('chatId', isEqualTo: chatId)
+        .where('participants', arrayContains: uid)
         .orderBy('createdAt', descending: true)
         .limit(limit)
         .snapshots()

@@ -36,6 +36,7 @@ class _StudentHomeScreenState extends State<StudentHomeScreen> {
     if (uid != null) {
       context.read<BookingProvider>().watchStudentBookings(uid);
       context.read<ClassroomProvider>().watchStudentAssignments(uid);
+      context.read<ChatProvider>().watchChats(uid);
     }
   }
 
@@ -344,17 +345,16 @@ class _CircleActionButton extends StatelessWidget {
       clipBehavior: Clip.none,
       children: <Widget>[
         button,
-        const Positioned(
-          top: 2,
-          right: 2,
-          child: SizedBox(
-            width: 7,
-            height: 7,
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                color: AppColors.forest,
-                shape: BoxShape.circle,
-              ),
+        Positioned(
+          top: -1,
+          right: -1,
+          child: Container(
+            width: 9,
+            height: 9,
+            decoration: BoxDecoration(
+              color: AppColors.forest,
+              shape: BoxShape.circle,
+              border: Border.all(color: AppColors.page, width: 1.5),
             ),
           ),
         ),
