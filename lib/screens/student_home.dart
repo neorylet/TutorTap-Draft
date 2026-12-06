@@ -1,4 +1,4 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
@@ -10,6 +10,7 @@ import '../models/tutor_profile.dart';
 import '../providers/auth_provider.dart';
 import '../providers/booking_provider.dart';
 import '../providers/catalog_provider.dart';
+import '../providers/chat_provider.dart';
 import '../providers/classroom_provider.dart';
 import '../routing/app_routes.dart';
 import '../widgets/tutor_card.dart';
@@ -58,6 +59,9 @@ class _StudentHomeScreenState extends State<StudentHomeScreen> {
         .select<ClassroomProvider, List<Assignment>>(
           (ClassroomProvider provider) => provider.assignments,
         );
+    final int unreadChatCount = context.select<ChatProvider, int>(
+      (ChatProvider provider) => provider.unreadChatCount,
+    );
     final TextTheme text = Theme.of(context).textTheme;
     final DateTime now = DateTime.now();
     final DateTime todayDate = DateTime(now.year, now.month, now.day);
@@ -136,6 +140,13 @@ class _StudentHomeScreenState extends State<StudentHomeScreen> {
                   ),
                 ),
                 const SizedBox(width: 12),
+                _CircleActionButton(
+                  icon: Icons.chat_bubble_outline,
+                  showBadge: unreadChatCount > 0,
+                  onPressed: () =>
+                      Navigator.of(context).pushNamed(AppRoutes.chats),
+                ),
+                const SizedBox(width: 8),
                 _CircleActionButton(
                   icon: Icons.search_outlined,
                   onPressed: () =>
@@ -303,14 +314,19 @@ class _StudentHomeScreenState extends State<StudentHomeScreen> {
 }
 
 class _CircleActionButton extends StatelessWidget {
-  const _CircleActionButton({required this.icon, this.onPressed});
+  const _CircleActionButton({
+    required this.icon,
+    required this.onPressed,
+    this.showBadge = false,
+  });
 
   final IconData icon;
-  final VoidCallback? onPressed;
+  final VoidCallback onPressed;
+  final bool showBadge;
 
   @override
   Widget build(BuildContext context) {
-    return SizedBox(
+    final Widget button = SizedBox(
       width: 36,
       height: 36,
       child: Material(
@@ -322,6 +338,27 @@ class _CircleActionButton extends StatelessWidget {
           child: Icon(icon, size: 18, color: AppColors.ink),
         ),
       ),
+    );
+    if (!showBadge) return button;
+    return Stack(
+      clipBehavior: Clip.none,
+      children: <Widget>[
+        button,
+        const Positioned(
+          top: 2,
+          right: 2,
+          child: SizedBox(
+            width: 7,
+            height: 7,
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                color: AppColors.forest,
+                shape: BoxShape.circle,
+              ),
+            ),
+          ),
+        ),
+      ],
     );
   }
 }

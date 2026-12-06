@@ -1,4 +1,4 @@
-﻿import 'dart:async';
+import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
@@ -9,6 +9,7 @@ import '../models/app_user.dart';
 import '../models/booking.dart';
 import '../providers/auth_provider.dart';
 import '../providers/booking_provider.dart';
+import '../providers/chat_provider.dart';
 import '../routing/app_routes.dart';
 import '../services/firestore_service.dart';
 import '../widgets/pill_button.dart';
@@ -135,6 +136,9 @@ class _TutorDashboardScreenState extends State<TutorDashboardScreen> {
       (double sum, Booking b) => sum + b.commissionAmount,
     );
     final double avg = completed.isEmpty ? 0 : earned / completed.length;
+    final int unreadChatCount = context.select<ChatProvider, int>(
+      (ChatProvider provider) => provider.unreadChatCount,
+    );
 
     return ScreenScaffold(
       title: 'Hi, ${user?.displayName.split(' ').first ?? 'tutor'}',
@@ -142,6 +146,34 @@ class _TutorDashboardScreenState extends State<TutorDashboardScreen> {
           ? 'No sessions today.'
           : 'You have ${today.length} session${today.length == 1 ? '' : 's'} today',
       showBack: false,
+      actions: <Widget>[
+        Stack(
+          clipBehavior: Clip.none,
+          children: <Widget>[
+            IconButton(
+              icon: const Icon(Icons.chat_bubble_outline),
+              onPressed: () => Navigator.of(context).pushNamed(AppRoutes.chats),
+            ),
+            if (unreadChatCount > 0)
+              const Positioned(
+                top: 8,
+                right: 8,
+                child: IgnorePointer(
+                  child: SizedBox(
+                    width: 7,
+                    height: 7,
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        color: AppColors.forest,
+                        shape: BoxShape.circle,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ],
       body: SingleChildScrollView(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,

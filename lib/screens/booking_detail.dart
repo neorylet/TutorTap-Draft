@@ -1,14 +1,17 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
 import '../core/constants/cancellation_reasons.dart';
 import '../core/constants/reschedule_reasons.dart';
 import '../core/theme/app_colors.dart';
+import '../models/app_user.dart';
 import '../models/booking.dart';
 import '../models/review.dart';
+import '../models/chat_args.dart';
 import '../providers/auth_provider.dart';
 import '../providers/booking_provider.dart';
+import '../providers/chat_provider.dart';
 import '../routing/app_routes.dart';
 import '../services/firestore_service.dart';
 import '../widgets/cancel_booking_sheet.dart';
@@ -108,6 +111,34 @@ class _BookingDetailScreenState extends State<BookingDetailScreen> {
       ),
     );
     if (ok) navigator.pop();
+  }
+
+  Future<void> _openChat(Booking booking, bool isTutor) async {
+    final AppUser? me = context.read<AuthProvider>().currentUser;
+    if (me == null) return;
+    final String peerUid = isTutor ? booking.studentId : booking.tutorId;
+    final String peerName = isTutor ? booking.studentName : booking.tutorName;
+    final ChatProvider chatProvider = context.read<ChatProvider>();
+    final NavigatorState navigator = Navigator.of(context);
+    final ScaffoldMessengerState messenger = ScaffoldMessenger.of(context);
+    final bool ok = await chatProvider.ensureChat(
+      myUid: me.uid,
+      myName: me.displayName,
+      myAvatar: me.photoUrl,
+      peerUid: peerUid,
+      peerName: peerName,
+    );
+    if (!mounted) return;
+    if (!ok) {
+      messenger.showSnackBar(
+        SnackBar(content: Text(chatProvider.error ?? 'Could not start conversation.')),
+      );
+      return;
+    }
+    navigator.pushNamed(
+      AppRoutes.chat,
+      arguments: ChatArgs(peerUid: peerUid, peerName: peerName),
+    );
   }
 
   Future<void> _cancel(Booking booking, bool isTutor) async {
@@ -397,6 +428,14 @@ class _BookingDetailScreenState extends State<BookingDetailScreen> {
               PillButton(
                 label: _completing ? 'Saving...' : 'Mark session complete',
                 onPressed: _completing ? null : () => _markComplete(booking),
+              ),
+              const SizedBox(height: 8),
+            ],
+            if (!booking.isCancelled) ...<Widget>[
+              PillButton(
+                label: isTutor ? 'Message student' : 'Message tutor',
+                variant: PillButtonVariant.secondary,
+                onPressed: () => _openChat(booking, isTutor),
               ),
               const SizedBox(height: 8),
             ],

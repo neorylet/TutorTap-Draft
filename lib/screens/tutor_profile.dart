@@ -12,7 +12,9 @@ import '../models/review.dart';
 import '../models/time_slot.dart';
 import '../models/tutor_profile.dart';
 import '../providers/auth_provider.dart';
+import '../models/chat_args.dart';
 import '../providers/booking_provider.dart';
+import '../providers/chat_provider.dart';
 import '../routing/app_routes.dart';
 import '../services/firestore_service.dart';
 import '../widgets/pill_button.dart';
@@ -81,6 +83,37 @@ class _TutorProfileScreenState extends State<TutorProfileScreen> {
     }
   }
 
+  Future<void> _openChat(TutorProfile tutor) async {
+    final AppUser? me = context.read<AuthProvider>().currentUser;
+    if (me == null) return;
+    final ChatProvider chatProvider = context.read<ChatProvider>();
+    final NavigatorState navigator = Navigator.of(context);
+    final ScaffoldMessengerState messenger = ScaffoldMessenger.of(context);
+    final bool ok = await chatProvider.ensureChat(
+      myUid: me.uid,
+      myName: me.displayName,
+      myAvatar: me.photoUrl,
+      peerUid: tutor.uid,
+      peerName: tutor.displayName,
+      peerAvatar: tutor.avatarUrl,
+    );
+    if (!mounted) return;
+    if (!ok) {
+      messenger.showSnackBar(
+        SnackBar(content: Text(chatProvider.error ?? 'Could not start conversation.')),
+      );
+      return;
+    }
+    navigator.pushNamed(
+      AppRoutes.chat,
+      arguments: ChatArgs(
+        peerUid: tutor.uid,
+        peerName: tutor.displayName,
+        peerAvatarUrl: tutor.avatarUrl,
+      ),
+    );
+  }
+
   void _subscribeReviews(String tutorUid) {
     _reviewsSubscription?.cancel();
     _reviewsSubscription = FirestoreService()
@@ -137,6 +170,12 @@ class _TutorProfileScreenState extends State<TutorProfileScreen> {
       subtitle: tutor.headline.isNotEmpty
           ? tutor.headline
           : tutor.subjectsList.join(' · '),
+      actions: <Widget>[
+        IconButton(
+          icon: const Icon(Icons.chat_bubble_outline),
+          onPressed: () => _openChat(tutor),
+        ),
+      ],
       body: Column(
         children: <Widget>[
           Expanded(
