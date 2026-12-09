@@ -463,6 +463,10 @@ class ClassroomProvider extends ChangeNotifier {
     return _firestoreService.fetchStudentsForTutor(tutorId);
   }
 
+  Future<List<Assignment>> fetchAssignmentsForTutor(String tutorId) {
+    return _firestoreService.fetchAssignmentsForTutor(tutorId);
+  }
+
   Future<void> submitAssignment({
     required Assignment assignment,
     String? submissionText,

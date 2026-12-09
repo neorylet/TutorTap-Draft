@@ -159,6 +159,13 @@ class FirestoreService {
         .map(_assignmentsFromSnapshot);
   }
 
+  Future<List<Assignment>> fetchAssignmentsForTutor(String tutorId) async {
+    final QuerySnapshot<Map<String, dynamic>> snapshot = await assignments
+        .where('tutorId', isEqualTo: tutorId)
+        .get();
+    return _assignmentsFromSnapshot(snapshot);
+  }
+
   Stream<List<Course>> watchCoursesForTutor(String tutorId) {
     return courses
         .where('tutorId', isEqualTo: tutorId)
