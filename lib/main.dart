@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 
 import 'core/theme/app_colors.dart';
 import 'core/theme/app_theme.dart';
+import 'models/app_user.dart';
 import 'providers/auth_provider.dart';
 import 'providers/booking_provider.dart';
 import 'providers/catalog_provider.dart';
@@ -36,12 +37,34 @@ Future<void> main() async {
 
   final FirestoreService firestoreService = FirestoreService();
   final CloudinaryService cloudinaryService = CloudinaryService();
+  final CatalogProvider catalogProvider = CatalogProvider(firestoreService);
+  final BookingProvider bookingProvider = BookingProvider(firestoreService);
+  final ClassroomProvider classroomProvider =
+      ClassroomProvider(firestoreService, cloudinaryService);
+  final StudyProvider studyProvider = StudyProvider(firestoreService);
+  final ChatProvider chatProvider = ChatProvider(firestoreService);
+
+  AppUser? previousUser = authProvider.currentUser;
+  authProvider.addListener(() {
+    final AppUser? currentUser = authProvider.currentUser;
+    if (previousUser != null && currentUser == null) {
+      bookingProvider.stopWatching();
+      chatProvider.stopWatching();
+      classroomProvider.stopWatching();
+      studyProvider.stopWatching();
+    }
+    previousUser = currentUser;
+  });
 
   runApp(
     TutorTapApp(
       authProvider: authProvider,
       firestoreService: firestoreService,
-      cloudinaryService: cloudinaryService,
+      catalogProvider: catalogProvider,
+      bookingProvider: bookingProvider,
+      classroomProvider: classroomProvider,
+      studyProvider: studyProvider,
+      chatProvider: chatProvider,
     ),
   );
 }
@@ -51,12 +74,20 @@ class TutorTapApp extends StatelessWidget {
     super.key,
     required this.authProvider,
     required this.firestoreService,
-    required this.cloudinaryService,
+    required this.catalogProvider,
+    required this.bookingProvider,
+    required this.classroomProvider,
+    required this.studyProvider,
+    required this.chatProvider,
   });
 
   final AuthProvider authProvider;
   final FirestoreService firestoreService;
-  final CloudinaryService cloudinaryService;
+  final CatalogProvider catalogProvider;
+  final BookingProvider bookingProvider;
+  final ClassroomProvider classroomProvider;
+  final StudyProvider studyProvider;
+  final ChatProvider chatProvider;
 
   @override
   Widget build(BuildContext context) {
@@ -64,21 +95,13 @@ class TutorTapApp extends StatelessWidget {
       providers: [
         ChangeNotifierProvider<AuthProvider>.value(value: authProvider),
         Provider<FirestoreService>.value(value: firestoreService),
-        ChangeNotifierProvider<CatalogProvider>(
-          create: (_) => CatalogProvider(firestoreService),
+        ChangeNotifierProvider<CatalogProvider>.value(value: catalogProvider),
+        ChangeNotifierProvider<BookingProvider>.value(value: bookingProvider),
+        ChangeNotifierProvider<ClassroomProvider>.value(
+          value: classroomProvider,
         ),
-        ChangeNotifierProvider<BookingProvider>(
-          create: (_) => BookingProvider(firestoreService),
-        ),
-        ChangeNotifierProvider<ClassroomProvider>(
-          create: (_) => ClassroomProvider(firestoreService, cloudinaryService),
-        ),
-        ChangeNotifierProvider<StudyProvider>(
-          create: (_) => StudyProvider(firestoreService),
-        ),
-        ChangeNotifierProvider<ChatProvider>(
-          create: (_) => ChatProvider(firestoreService),
-        ),
+        ChangeNotifierProvider<StudyProvider>.value(value: studyProvider),
+        ChangeNotifierProvider<ChatProvider>.value(value: chatProvider),
       ],
       child: MaterialApp(
         title: 'TutorTap',

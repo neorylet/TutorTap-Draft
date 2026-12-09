@@ -237,6 +237,25 @@ class StudyProvider extends ChangeNotifier {
     _notify();
   }
 
+  void stopWatching() {
+    _decksSubscription?.cancel();
+    _decksSubscription = null;
+    _mockExamsSubscription?.cancel();
+    _mockExamsSubscription = null;
+    _decks = <FlashcardDeck>[];
+    _mockExams = <MockExam>[];
+    _reviewQueue = <Flashcard>[];
+    _quizQuestions = <Question>[];
+    _answers.clear();
+    _activeDeckId = null;
+    _questionIndex = 0;
+    _isFlipped = false;
+    _quizFinished = false;
+    _lastScore = null;
+    _error = null;
+    _notify();
+  }
+
   Future<void> _persistCardState(Flashcard updated) async {
     if (_activeDeckId == null) return;
     final int deckIndex = _decks.indexWhere(

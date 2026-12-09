@@ -253,6 +253,19 @@ class BookingProvider extends ChangeNotifier {
     _notify();
   }
 
+  void stopWatching() {
+    _slotsSubscription?.cancel();
+    _slotsSubscription = null;
+    _bookingsSubscription?.cancel();
+    _bookingsSubscription = null;
+    _slots = <TimeSlot>[];
+    _bookings = <Booking>[];
+    _selectedSlot = null;
+    _lastCompletedBooking = null;
+    _error = null;
+    _notify();
+  }
+
   void clearSelection() {
     _selectedTutor = null;
     _selectedSlot = null;

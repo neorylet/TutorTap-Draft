@@ -148,6 +148,20 @@ class ChatProvider extends ChangeNotifier {
     _notify();
   }
 
+  void stopWatching() {
+    _chatsSubscription?.cancel();
+    _chatsSubscription = null;
+    _messagesSubscription?.cancel();
+    _messagesSubscription = null;
+    _chats.clear();
+    _messages.clear();
+    _uid = '';
+    _activeChatId = null;
+    _isLoading = false;
+    _error = null;
+    _notify();
+  }
+
   void _notify() {
     if (!_disposed) notifyListeners();
   }

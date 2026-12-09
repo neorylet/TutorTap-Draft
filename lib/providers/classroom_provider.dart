@@ -535,6 +535,20 @@ class ClassroomProvider extends ChangeNotifier {
     _notify();
   }
 
+  void stopWatching() {
+    _cancelSubscriptions();
+    _modulesSubscription = null;
+    _assignmentsSubscription = null;
+    _examsSubscription = null;
+    _coursesSubscription = null;
+    _modules = <ClassroomModule>[];
+    _assignments = <Assignment>[];
+    _exams = <Exam>[];
+    _courses = <Course>[];
+    _error = null;
+    _notify();
+  }
+
   void _cancelSubscriptions() {
     _modulesSubscription?.cancel();
     _assignmentsSubscription?.cancel();
