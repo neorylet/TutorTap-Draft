@@ -429,6 +429,40 @@ class ClassroomProvider extends ChangeNotifier {
     );
   }
 
+  Future<List<Assignment>> createAssignmentsForStudents({
+    required String tutorId,
+    required String tutorName,
+    required List<({String uid, String name})> students,
+    required String title,
+    required String instructions,
+    required DateTime dueDate,
+    double? maxScore,
+    String? attachmentUrl,
+    String? attachmentType,
+    String? courseId,
+    String? moduleId,
+  }) {
+    return _firestoreService.createAssignmentsForStudents(
+      tutorId: tutorId,
+      tutorName: tutorName,
+      students: students,
+      title: title,
+      instructions: instructions,
+      dueDate: dueDate,
+      maxScore: maxScore,
+      attachmentUrl: attachmentUrl,
+      attachmentType: attachmentType,
+      courseId: courseId,
+      moduleId: moduleId,
+    );
+  }
+
+  Future<List<({String uid, String name})>> fetchStudentsForTutor(
+    String tutorId,
+  ) {
+    return _firestoreService.fetchStudentsForTutor(tutorId);
+  }
+
   Future<void> submitAssignment({
     required Assignment assignment,
     String? submissionText,

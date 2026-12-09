@@ -327,6 +327,81 @@ class FirestoreService {
     return ref.set(assignment.copyWith(id: ref.id).toMap()).then((_) => ref);
   }
 
+  Future<List<Assignment>> createAssignmentsForStudents({
+    required String tutorId,
+    required String tutorName,
+    required List<({String uid, String name})> students,
+    required String title,
+    required String instructions,
+    required DateTime dueDate,
+    double? maxScore,
+    String? attachmentUrl,
+    String? attachmentType,
+    String? courseId,
+    String? moduleId,
+  }) async {
+    if (students.isEmpty) {
+      throw ArgumentError('At least one student is required.');
+    }
+    final WriteBatch batch = _firestore.batch();
+    final List<Assignment> created = <Assignment>[];
+    for (final ({String uid, String name}) student in students) {
+      final DocumentReference<Map<String, dynamic>> ref = assignments.doc();
+      final Assignment assignment = Assignment(
+        id: ref.id,
+        tutorId: tutorId,
+        studentId: student.uid,
+        studentName: student.name,
+        title: title,
+        instructions: instructions,
+        dueDate: dueDate,
+        maxScore: maxScore ?? 10,
+        status: AssignmentStatus.assigned,
+        attachmentUrl: attachmentUrl,
+        attachmentType: attachmentType,
+        courseId: courseId,
+        moduleId: moduleId,
+      );
+      batch.set(ref, assignment.toMap());
+      created.add(assignment);
+    }
+    await batch.commit();
+    return created;
+  }
+
+  Future<List<({String uid, String name})>> fetchStudentsForTutor(
+    String tutorId,
+  ) async {
+    final QuerySnapshot<Map<String, dynamic>> snapshot = await bookings
+        .where('tutorId', isEqualTo: tutorId)
+        .get();
+    final Map<String, String> names = <String, String>{};
+    final Map<String, DateTime> latestSlotStart = <String, DateTime>{};
+    for (final QueryDocumentSnapshot<Map<String, dynamic>> doc
+        in snapshot.docs) {
+      final Booking booking = Booking.fromMap(<String, dynamic>{
+        ...doc.data(),
+        'id': doc.id,
+      });
+      final DateTime? previous = latestSlotStart[booking.studentId];
+      if (previous == null || booking.slotStart.isAfter(previous)) {
+        latestSlotStart[booking.studentId] = booking.slotStart;
+        names[booking.studentId] = booking.studentName;
+      }
+    }
+    final List<({String uid, String name})> students = names.entries
+        .map(
+          (MapEntry<String, String> entry) =>
+              (uid: entry.key, name: entry.value),
+        )
+        .toList(growable: false);
+    students.sort(
+      (({String uid, String name}) a, ({String uid, String name}) b) =>
+          a.name.toLowerCase().compareTo(b.name.toLowerCase()),
+    );
+    return students;
+  }
+
   Future<DocumentReference<Map<String, dynamic>>> addExam(Exam exam) {
     final DocumentReference<Map<String, dynamic>> ref = exams.doc(
       exam.id.isEmpty ? null : exam.id,

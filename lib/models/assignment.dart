@@ -27,6 +27,9 @@ class Assignment {
     this.submittedAt,
     this.grade,
     this.feedback,
+    this.studentName,
+    this.courseId,
+    this.moduleId,
   });
 
   factory Assignment.fromMap(Map<String, dynamic> map) {
@@ -45,6 +48,9 @@ class Assignment {
       grade: map['grade'] == null ? null : doubleFrom(map['grade']),
       maxScore: doubleFrom(map['maxScore'], 10),
       feedback: map['feedback'] as String?,
+      studentName: map['studentName'] as String?,
+      courseId: map['courseId'] as String?,
+      moduleId: map['moduleId'] as String?,
       status: enumFrom<AssignmentStatus>(
         map['status'],
         <String, AssignmentStatus>{
@@ -71,6 +77,9 @@ class Assignment {
   final double? grade;
   final double maxScore;
   final String? feedback;
+  final String? studentName;
+  final String? courseId;
+  final String? moduleId;
   final AssignmentStatus status;
 
   Map<String, dynamic> toMap() => <String, dynamic>{
@@ -88,6 +97,9 @@ class Assignment {
     'grade': grade,
     'maxScore': maxScore,
     'feedback': feedback,
+    'studentName': studentName,
+    'courseId': courseId,
+    'moduleId': moduleId,
     'status': status.value,
   };
 
@@ -106,6 +118,9 @@ class Assignment {
     Object? grade = kUnset,
     double? maxScore,
     Object? feedback = kUnset,
+    Object? studentName = kUnset,
+    Object? courseId = kUnset,
+    Object? moduleId = kUnset,
     AssignmentStatus? status,
   }) {
     return Assignment(
@@ -133,6 +148,11 @@ class Assignment {
       grade: grade == kUnset ? this.grade : (grade as num?)?.toDouble(),
       maxScore: maxScore ?? this.maxScore,
       feedback: feedback == kUnset ? this.feedback : feedback as String?,
+      studentName: studentName == kUnset
+          ? this.studentName
+          : studentName as String?,
+      courseId: courseId == kUnset ? this.courseId : courseId as String?,
+      moduleId: moduleId == kUnset ? this.moduleId : moduleId as String?,
       status: status ?? this.status,
     );
   }
