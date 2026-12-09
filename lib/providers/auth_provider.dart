@@ -94,8 +94,6 @@ class AuthProvider extends ChangeNotifier {
     }
   }
 
-  Future<void> switchRole(UserRole role) => selectRole(role);
-
   void clearError() {
     if (_error == null) return;
     _error = null;

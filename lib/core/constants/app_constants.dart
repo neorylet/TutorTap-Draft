@@ -6,9 +6,6 @@ abstract final class AppConstants {
   static const String paymentMode = 'simulated';
   static const int catalogPageSize = 10;
 
-  static const String lottieWelcome = 'assets/lottie/welcome_study.json';
-  static const String lottieUploading = 'assets/lottie/uploading_cloud.json';
-  static const String lottieEmptySearch = 'assets/lottie/empty_search.json';
   static const String lottieBookingSuccess = 'assets/lottie/booking_success.json';
 
   static CommissionBreakdown calculateCommission(

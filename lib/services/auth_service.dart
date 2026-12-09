@@ -75,14 +75,6 @@ class AuthService {
     return AppUser.fromMap(<String, dynamic>{...data, 'uid': uid});
   }
 
-  Stream<AppUser?> watchUser(String uid) {
-    return _firestore.collection('users').doc(uid).snapshots().map((snapshot) {
-      final Map<String, dynamic>? data = snapshot.data();
-      if (!snapshot.exists || data == null) return null;
-      return AppUser.fromMap(<String, dynamic>{...data, 'uid': uid});
-    });
-  }
-
   Future<void> writeUser(AppUser user) {
     return _firestore.collection('users').doc(user.uid).set(user.toMap());
   }

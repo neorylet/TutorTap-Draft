@@ -266,11 +266,6 @@ class BookingProvider extends ChangeNotifier {
     _notify();
   }
 
-  void clearSelection() {
-    _selectedTutor = null;
-    _selectedSlot = null;
-  }
-
   void _notify() {
     if (!_disposed) notifyListeners();
   }
