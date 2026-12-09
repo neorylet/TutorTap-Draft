@@ -3,6 +3,7 @@ import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
 import '../core/theme/app_colors.dart';
+import '../core/theme/app_tokens.dart';
 import '../models/app_user.dart';
 import '../models/assignment.dart';
 import '../models/booking.dart';
@@ -102,6 +103,21 @@ class _StudentHomeScreenState extends State<StudentHomeScreen> {
           (Assignment a, Assignment b) => a.dueDate.compareTo(b.dueDate),
         );
     final List<Assignment> dueSoonVisible = dueSoon.take(2).toList();
+    final DateTime weekStart = todayDate.subtract(
+      Duration(days: todayDate.weekday - 1),
+    );
+    final List<DateTime> weekDays = List<DateTime>.generate(
+      7,
+      (int i) => weekStart.add(Duration(days: i)),
+    );
+    final List<int> weekSessionCounts = List<int>.filled(7, 0);
+    for (final Booking booking in bookings) {
+      if (booking.isCancelled) continue;
+      final DateTime local = booking.slotStart.toLocal();
+      final DateTime day = DateTime(local.year, local.month, local.day);
+      final int diff = day.difference(weekStart).inDays;
+      if (diff >= 0 && diff < 7) weekSessionCounts[diff] += 1;
+    }
 
     return ScreenScaffold(
       showBack: false,
@@ -218,7 +234,13 @@ class _StudentHomeScreenState extends State<StudentHomeScreen> {
                 ),
               ],
             ),
-            const SizedBox(height: 20),
+            const SizedBox(height: AppSpacing.md),
+            _WeekStrip(
+              days: weekDays,
+              sessionCounts: weekSessionCounts,
+              today: todayDate,
+            ),
+            const SizedBox(height: AppSpacing.md),
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: <Widget>[
@@ -737,6 +759,126 @@ class _StatTile extends StatelessWidget {
                     height: 1.1,
                   ),
                 ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _WeekStrip extends StatelessWidget {
+  const _WeekStrip({
+    required this.days,
+    required this.sessionCounts,
+    required this.today,
+  });
+
+  final List<DateTime> days;
+  final List<int> sessionCounts;
+  final DateTime today;
+
+  static const List<String> _weekdayLetters = <String>[
+    'M',
+    'T',
+    'W',
+    'T',
+    'F',
+    'S',
+    'S',
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    final TextTheme text = Theme.of(context).textTheme;
+    return Row(
+      children: <Widget>[
+        for (int i = 0; i < days.length; i++)
+          Expanded(
+            child: _WeekDayCell(
+              letter: _weekdayLetters[i],
+              day: days[i],
+              sessionCount: sessionCounts[i],
+              isToday: days[i].year == today.year &&
+                  days[i].month == today.month &&
+                  days[i].day == today.day,
+              text: text,
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+class _WeekDayCell extends StatelessWidget {
+  const _WeekDayCell({
+    required this.letter,
+    required this.day,
+    required this.sessionCount,
+    required this.isToday,
+    required this.text,
+  });
+
+  final String letter;
+  final DateTime day;
+  final int sessionCount;
+  final bool isToday;
+  final TextTheme text;
+
+  @override
+  Widget build(BuildContext context) {
+    final int shown = sessionCount > 3 ? 3 : sessionCount;
+    final int extra = sessionCount - shown;
+    return Container(
+      height: 40,
+      margin: const EdgeInsets.symmetric(horizontal: 2),
+      decoration: BoxDecoration(
+        color: isToday ? AppColors.forestSoft : AppColors.transparent,
+        borderRadius: BorderRadius.circular(10),
+      ),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: <Widget>[
+          Text(
+            letter,
+            style: text.labelSmall?.copyWith(
+              fontSize: 10,
+              color: AppColors.muted,
+            ),
+          ),
+          Text(
+            '${day.day}',
+            style: text.titleMedium?.copyWith(
+              fontSize: 15,
+              height: 1.1,
+              fontWeight: isToday ? FontWeight.w700 : FontWeight.w600,
+              color: isToday ? AppColors.forest : AppColors.ink,
+            ),
+          ),
+          SizedBox(
+            height: 8,
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: <Widget>[
+                for (int i = 0; i < shown; i++)
+                  Container(
+                    width: 5,
+                    height: 5,
+                    margin: const EdgeInsets.symmetric(horizontal: 1.5),
+                    decoration: const BoxDecoration(
+                      color: AppColors.forest,
+                      shape: BoxShape.circle,
+                    ),
+                  ),
+                if (extra > 0)
+                  Text(
+                    '+$extra',
+                    style: text.labelSmall?.copyWith(
+                      fontSize: 9,
+                      color: AppColors.muted,
+                    ),
+                  ),
               ],
             ),
           ),
