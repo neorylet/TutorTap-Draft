@@ -92,12 +92,18 @@ service cloud.firestore {
     }
 
     // -------- USERS --------
-    // Owner creates with role in ('student','tutor') only; owner cannot
-    // mutate role on update. Admin-SDK changes role via Cloud Functions.
+    // Owner creates with role in ('student','tutor') or no role at all
+    // (ensureUserDoc writes role: null before role selection).
+    // Owner may set role exactly once, from null; afterwards role is
+    // immutable. Admin-SDK changes role via Cloud Functions.
     match /users/{uid} {
       allow read: if isOwner(uid);
-      allow create: if isOwner(uid) && isStudentOrTutor();
-      allow update: if isOwner(uid) && !('role' in affectedKeys());
+      allow create: if isOwner(uid) &&
+        (!('role' in request.resource.data.keys()) || isStudentOrTutor());
+      allow update: if isOwner(uid) &&
+        (!('role' in affectedKeys()) ||
+         (resource.data.role == null &&
+          request.resource.data.role in ['student', 'tutor']));
       allow delete: if false;
     }
 
@@ -276,8 +282,10 @@ service cloud.firestore {
     }
 
     // -------- COURSES --------
+    // Read: owning tutor only (students never query courses)
     match /courses/{courseId} {
-      allow read: if isSignedIn();
+      allow read: if isSignedIn() &&
+        resource.data.tutorId == request.auth.uid;
       allow create: if isSignedIn() &&
         request.resource.data.tutorId == request.auth.uid;
       allow update: if isSignedIn() &&
@@ -287,9 +295,10 @@ service cloud.firestore {
     }
 
     // -------- MODULES --------
-    // Unchanged from current repo rules.
+    // Read: owning tutor only (students never query modules)
     match /modules/{moduleId} {
-      allow read: if isSignedIn();
+      allow read: if isSignedIn() &&
+        resource.data.tutorId == request.auth.uid;
       allow create: if isSignedIn() &&
         request.resource.data.tutorId == request.auth.uid;
       allow update: if isSignedIn() &&
@@ -299,9 +308,10 @@ service cloud.firestore {
     }
 
     // -------- EXAMS --------
-    // Unchanged from current repo rules.
+    // Read: owning tutor only (keeps answer keys out of student clients)
     match /exams/{examId} {
-      allow read: if isSignedIn();
+      allow read: if isSignedIn() &&
+        resource.data.tutorId == request.auth.uid;
       allow create: if isSignedIn() &&
         request.resource.data.tutorId == request.auth.uid;
       allow update: if isSignedIn() &&
