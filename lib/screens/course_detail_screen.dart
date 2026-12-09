@@ -2,9 +2,12 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:file_picker/file_picker.dart';
+import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
 import '../core/constants/cloudinary_config.dart';
+import '../core/theme/app_colors.dart';
+import '../models/assignment.dart';
 import '../models/classroom_module.dart';
 import '../models/course.dart';
 import '../models/exam.dart';
@@ -13,6 +16,8 @@ import '../providers/auth_provider.dart';
 import '../providers/classroom_provider.dart';
 import '../services/cloudinary_service.dart';
 import '../widgets/confirm_dialog.dart';
+import 'assignment_preview_screen.dart';
+import 'create_assignment_screen.dart';
 import 'create_exam_screen.dart';
 import 'exam_preview_screen.dart';
 import 'module_preview_screen.dart';
@@ -58,6 +63,11 @@ class _CourseDetailScreenState extends State<CourseDetailScreen> {
       (ClassroomProvider p) => p.exams,
     );
 
+    final List<Assignment> assignments = context
+        .select<ClassroomProvider, List<Assignment>>(
+          (ClassroomProvider p) => p.assignments,
+        );
+
     return ScreenScaffold(
       title: widget.course.title,
       subtitle: widget.course.description,
@@ -80,6 +90,10 @@ class _CourseDetailScreenState extends State<CourseDetailScreen> {
                 final Exam? attachedExam = exams
                     .where((exam) => exam.moduleId == module.id)
                     .firstOrNull;
+                final List<Assignment> moduleAssignments = _moduleAssignments(
+                  module.id,
+                  assignments,
+                );
 
                 return Padding(
                   padding: const EdgeInsets.only(bottom: 8),
@@ -94,8 +108,11 @@ class _CourseDetailScreenState extends State<CourseDetailScreen> {
                     ),
                     borderRadius: BorderRadius.circular(16),
                     child: SectionCard(
-                      child: Row(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: <Widget>[
+                          Row(
+                            children: <Widget>[
                           if (attachedExam != null)
                             InkWell(
                               onTap: () => Navigator.of(context).push(
@@ -136,6 +153,17 @@ class _CourseDetailScreenState extends State<CourseDetailScreen> {
                             onSelected: (String value) async {
                               if (value == 'delete') {
                                 _showDeleteModuleDialog(context, module.id);
+                              } else if (value == 'add_assignment') {
+                                if (!mounted) return;
+                                Navigator.of(context).push(
+                                  MaterialPageRoute<void>(
+                                    builder: (_) => CreateAssignmentScreen(
+                                      tutorId: tutorId,
+                                      preselectedCourseId: widget.course.id,
+                                      preselectedModuleId: module.id,
+                                    ),
+                                  ),
+                                );
                               } else if (value == 'attach_quiz') {
                                 await _showAttachQuizDialog(context, module.id);
                               } else if (value == 'detach_quiz' &&
@@ -144,6 +172,16 @@ class _CourseDetailScreenState extends State<CourseDetailScreen> {
                               }
                             },
                             itemBuilder: (context) => <PopupMenuEntry<String>>[
+                              const PopupMenuItem<String>(
+                                value: 'add_assignment',
+                                child: Row(
+                                  children: <Widget>[
+                                    Icon(Icons.assignment_outlined),
+                                    SizedBox(width: 8),
+                                    Text('Add assignment'),
+                                  ],
+                                ),
+                              ),
                               if (attachedExam == null)
                                 const PopupMenuItem<String>(
                                   value: 'attach_quiz',
@@ -178,6 +216,14 @@ class _CourseDetailScreenState extends State<CourseDetailScreen> {
                               ),
                             ],
                           ),
+                            ],
+                          ),
+                          for (final Assignment assignment
+                              in moduleAssignments)
+                            _ModuleAssignmentTile(
+                              assignment: assignment,
+                              tutorId: tutorId,
+                            ),
                         ],
                       ),
                     ),
@@ -195,6 +241,23 @@ class _CourseDetailScreenState extends State<CourseDetailScreen> {
         child: const Icon(Icons.add),
       ),
     );
+  }
+
+  /// Fan-out writes one doc per student, so the same title appears once
+  /// per recipient; collapse to one row per title for the module card.
+  List<Assignment> _moduleAssignments(
+    String moduleId,
+    List<Assignment> all,
+  ) {
+    final Set<String> seenTitles = <String>{};
+    return all
+        .where(
+          (Assignment a) =>
+              a.moduleId == moduleId && a.courseId == widget.course.id,
+        )
+        .where((Assignment a) => seenTitles.add(a.title))
+        .toList()
+      ..sort((Assignment a, Assignment b) => a.dueDate.compareTo(b.dueDate));
   }
 
   Future<void> _showAddModuleDialog(
@@ -621,6 +684,66 @@ class _AddModuleDialogState extends State<_AddModuleDialog> {
               : const Text('Add'),
         ),
       ],
+    );
+  }
+}
+
+class _ModuleAssignmentTile extends StatelessWidget {
+  const _ModuleAssignmentTile({
+    required this.assignment,
+    required this.tutorId,
+  });
+
+  final Assignment assignment;
+  final String tutorId;
+
+  @override
+  Widget build(BuildContext context) {
+    final TextTheme text = Theme.of(context).textTheme;
+    return InkWell(
+      onTap: () => Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) => AssignmentPreviewScreen(
+            assignment: assignment,
+            tutorId: tutorId,
+          ),
+        ),
+      ),
+      borderRadius: BorderRadius.circular(10),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 8),
+        child: Row(
+          children: <Widget>[
+            const Icon(
+              Icons.assignment_outlined,
+              size: 18,
+              color: AppColors.inkSoft,
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  Text(
+                    assignment.title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: text.bodyMedium?.copyWith(
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.ink,
+                    ),
+                  ),
+                  Text(
+                    'Due ${DateFormat('d MMM').format(assignment.dueDate)}',
+                    style: text.bodySmall?.copyWith(color: AppColors.muted),
+                  ),
+                ],
+              ),
+            ),
+            const Icon(Icons.chevron_right, size: 18, color: AppColors.faint),
+          ],
+        ),
+      ),
     );
   }
 }
