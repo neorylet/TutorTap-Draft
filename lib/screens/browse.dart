@@ -18,12 +18,34 @@ class BrowseScreen extends StatefulWidget {
 
 class _BrowseScreenState extends State<BrowseScreen> {
   final TextEditingController _searchController = TextEditingController();
+  final ScrollController _scrollController = ScrollController();
   bool _initialized = false;
+  bool _fetchingMore = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _scrollController.addListener(_onScroll);
+  }
 
   @override
   void dispose() {
+    _scrollController.dispose();
     _searchController.dispose();
     super.dispose();
+  }
+
+  void _onScroll() {
+    if (!_scrollController.hasClients) return;
+    final ScrollPosition position = _scrollController.position;
+    if (position.pixels < position.maxScrollExtent - 400) return;
+    if (_fetchingMore) return;
+    final CatalogProvider catalog = context.read<CatalogProvider>();
+    if (!catalog.hasMore || catalog.isLoading) return;
+    _fetchingMore = true;
+    catalog.loadMore().whenComplete(() {
+      if (mounted) _fetchingMore = false;
+    });
   }
 
   @override
@@ -142,6 +164,7 @@ class _BrowseScreenState extends State<BrowseScreen> {
                       )
                     : catalog.isGridView
                         ? GridView.builder(
+                            controller: _scrollController,
                             gridDelegate:
                                 const SliverGridDelegateWithFixedCrossAxisCount(
                               crossAxisCount: 2,
@@ -163,6 +186,7 @@ class _BrowseScreenState extends State<BrowseScreen> {
                             },
                           )
                         : ListView.builder(
+                            controller: _scrollController,
                             itemCount: catalog.tutors.length,
                             itemBuilder: (BuildContext context, int index) {
                               final TutorProfile tutor = catalog.tutors[index];
@@ -179,11 +203,15 @@ class _BrowseScreenState extends State<BrowseScreen> {
                             },
                           ),
           ),
-          if (catalog.hasMore)
-            Center(
-              child: TextButton(
-                onPressed: catalog.isLoading ? null : catalog.loadMore,
-                child: const Text('Load more tutors'),
+          if (catalog.isLoading && catalog.tutors.isNotEmpty)
+            const Center(
+              child: Padding(
+                padding: EdgeInsets.symmetric(vertical: 12),
+                child: SizedBox(
+                  width: 20,
+                  height: 20,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                ),
               ),
             ),
         ],
