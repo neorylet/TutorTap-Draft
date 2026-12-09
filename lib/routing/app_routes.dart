@@ -32,6 +32,7 @@ import '../screens/tutor_earnings.dart';
 import '../screens/tutor_profile_verification.dart';
 import '../screens/tutor_profile.dart';
 import '../screens/tutor_students.dart';
+import 'role_guard.dart';
 
 abstract final class AppRoutes {
   static const String onboarding = '/onboarding';
@@ -99,23 +100,31 @@ abstract final class AppRoutes {
     cardForm: (BuildContext context) => const DeckFormScreen(cardMode: true),
     mockBuilder: (BuildContext context) => const MockExamBuilderScreen(),
     studySummary: (BuildContext context) => const StudySummaryScreen(),
-    tutorDashboard: (BuildContext context) => const TutorDashboardScreen(),
-    tutorStudents: (BuildContext context) => const TutorStudentsScreen(),
-    studentDetail: (BuildContext context) => const StudentDetailScreen(),
-    tutorClassroom: (BuildContext context) => const TutorClassroomScreen(),
-    grading: (BuildContext context) => const GradingScreen(),
-    tutorEarnings: (BuildContext context) => const TutorEarningsScreen(),
-    tutorProfileVerification: (BuildContext context) =>
+    tutorDashboard: (BuildContext context) =>
+        roleGuard(context, const TutorDashboardScreen()),
+    tutorStudents: (BuildContext context) =>
+        roleGuard(context, const TutorStudentsScreen()),
+    studentDetail: (BuildContext context) =>
+        roleGuard(context, const StudentDetailScreen()),
+    tutorClassroom: (BuildContext context) =>
+        roleGuard(context, const TutorClassroomScreen()),
+    grading: (BuildContext context) =>
+        roleGuard(context, const GradingScreen()),
+    tutorEarnings: (BuildContext context) =>
+        roleGuard(context, const TutorEarningsScreen()),
+    tutorProfileVerification: (BuildContext context) => roleGuard(
+        context,
         const TutorProfileVerificationScreen(),
+      ),
     tutorAvailability: (BuildContext context) =>
-        const TutorAvailabilityScreen(),
+        roleGuard(context, const TutorAvailabilityScreen()),
     courseDetail: (BuildContext context) {
       final Course? course =
           ModalRoute.of(context)?.settings.arguments as Course?;
       if (course == null) {
         return const Scaffold(body: Center(child: Text('Course not found')));
       }
-      return CourseDetailScreen(course: course);
+      return roleGuard(context, CourseDetailScreen(course: course));
     },
   };
 }
