@@ -5,11 +5,16 @@ import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
 import '../core/utils/module_file_icon.dart';
+import '../models/assignment.dart';
 import '../models/classroom_module.dart';
 import '../models/exam.dart';
 import '../models/module_file.dart';
 import '../providers/classroom_provider.dart';
 import '../widgets/confirm_dialog.dart';
+import '../widgets/pill_button.dart';
+import '../widgets/status_badge.dart';
+import 'assignment_preview_screen.dart';
+import 'create_assignment_screen.dart';
 import 'document_view_screen.dart';
 import 'exam_preview_screen.dart';
 import 'screen_scaffold.dart';
@@ -89,6 +94,17 @@ class ModulePreviewScreen extends StatelessWidget {
           final Exam? attachedExam = provider.exams
               .where((e) => e.moduleId == live.id)
               .firstOrNull;
+          // Fan-out writes one doc per student; collapse copies of the
+          // same assignment title into a single row.
+          final List<Assignment> moduleAssignments = <Assignment>[];
+          final Set<String> seenTitles = <String>{};
+          for (final Assignment assignment in provider.assignments.where(
+            (Assignment a) => a.moduleId == live.id,
+          )) {
+            if (seenTitles.add(assignment.title)) {
+              moduleAssignments.add(assignment);
+            }
+          }
 
           return ListView(
             padding: const EdgeInsets.all(16),
@@ -225,6 +241,48 @@ class ModulePreviewScreen extends StatelessWidget {
                         ),
                     ],
                   ),
+                ),
+              ),
+              const SizedBox(height: 16),
+              SectionCard(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Text(
+                      'Assignments',
+                      style: Theme.of(context).textTheme.titleSmall,
+                    ),
+                    const SizedBox(height: 8),
+                    if (moduleAssignments.isEmpty)
+                      const Text(
+                        'No assignments attached',
+                        style: TextStyle(color: AppColors.muted),
+                      )
+                    else
+                      for (int i = 0; i < moduleAssignments.length; i++) ...<Widget>[
+                        if (i > 0)
+                          const Divider(height: 1, color: AppColors.border),
+                        _ModuleAssignmentRow(
+                          assignment: moduleAssignments[i],
+                          tutorId: tutorId,
+                        ),
+                      ],
+                    const SizedBox(height: 12),
+                    PillButton(
+                      label: 'Add assignment',
+                      variant: PillButtonVariant.secondary,
+                      onPressed: () => Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) => CreateAssignmentScreen(
+                            tutorId: tutorId,
+                            preselectedCourseId: live.courseId,
+                            preselectedModuleId: live.id,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ],
@@ -501,5 +559,56 @@ class ModulePreviewScreen extends StatelessWidget {
         );
       }
     }
+  }
+}
+
+class _ModuleAssignmentRow extends StatelessWidget {
+  const _ModuleAssignmentRow({
+    required this.assignment,
+    required this.tutorId,
+  });
+
+  final Assignment assignment;
+  final String tutorId;
+
+  @override
+  Widget build(BuildContext context) {
+    final TextTheme text = Theme.of(context).textTheme;
+    return InkWell(
+      onTap: () => Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) => AssignmentPreviewScreen(
+            assignment: assignment,
+            tutorId: tutorId,
+          ),
+        ),
+      ),
+      borderRadius: BorderRadius.circular(8),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 10),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            Text(
+              assignment.title,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: text.titleMedium?.copyWith(color: AppColors.ink),
+            ),
+            const SizedBox(height: 4),
+            Row(
+              children: <Widget>[
+                Text(
+                  'Due ${DateFormat('d MMM').format(assignment.dueDate)}',
+                  style: text.bodySmall?.copyWith(color: AppColors.muted),
+                ),
+                const SizedBox(width: 8),
+                StatusBadge.fromStatus(assignment.status.value),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
   }
 }
