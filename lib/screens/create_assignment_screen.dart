@@ -4,11 +4,18 @@ import 'package:flutter/material.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:provider/provider.dart';
 
+import 'package:intl/intl.dart';
+
 import '../core/constants/cloudinary_config.dart';
+import '../core/theme/app_colors.dart';
 import '../models/assignment.dart';
+import '../models/booking.dart';
+import '../providers/auth_provider.dart';
+import '../providers/booking_provider.dart';
 import '../providers/classroom_provider.dart';
 import '../services/cloudinary_service.dart';
 import '../widgets/app_form_field.dart';
+import '../widgets/course_module_picker.dart';
 import '../widgets/due_date_tile.dart';
 import 'screen_scaffold.dart';
 
@@ -17,10 +24,14 @@ class CreateAssignmentScreen extends StatefulWidget {
     super.key,
     required this.tutorId,
     this.existingAssignment,
+    this.preselectedCourseId,
+    this.preselectedModuleId,
   });
 
   final String tutorId;
   final Assignment? existingAssignment;
+  final String? preselectedCourseId;
+  final String? preselectedModuleId;
 
   @override
   State<CreateAssignmentScreen> createState() => _CreateAssignmentScreenState();
@@ -34,6 +45,15 @@ class _CreateAssignmentScreenState extends State<CreateAssignmentScreen> {
   String? _pickedFileName;
   String? _errorMessage;
   bool _isCreating = false;
+  bool _studentsRequested = false;
+  String? _courseId;
+  String? _moduleId;
+  List<({String uid, String name})> _students =
+      <({String uid, String name})>[];
+  final Set<String> _selectedStudentIds = <String>{};
+  Map<String, DateTime> _latestSessionByStudent = <String, DateTime>{};
+
+  bool get _isEdit => widget.existingAssignment != null;
 
   @override
   void dispose() {
@@ -45,6 +65,8 @@ class _CreateAssignmentScreenState extends State<CreateAssignmentScreen> {
   @override
   void initState() {
     super.initState();
+    _courseId = widget.preselectedCourseId;
+    _moduleId = widget.preselectedModuleId;
     if (widget.existingAssignment != null) {
       _titleController.text = widget.existingAssignment!.title;
       _instructionsController.text = widget.existingAssignment!.instructions;
@@ -56,6 +78,57 @@ class _CreateAssignmentScreenState extends State<CreateAssignmentScreen> {
             : 'existing file';
       }
     }
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_studentsRequested || _isEdit) return;
+    _studentsRequested = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) => _loadStudents());
+  }
+
+  Future<void> _loadStudents() async {
+    if (!mounted) return;
+    final ClassroomProvider classroom = context.read<ClassroomProvider>();
+    final List<({String uid, String name})> students =
+        await classroom.fetchStudentsForTutor(widget.tutorId);
+    if (!mounted) return;
+    final List<Booking> bookings = context.read<BookingProvider>().bookings;
+    final Map<String, DateTime> latest = <String, DateTime>{};
+    for (final Booking booking in bookings) {
+      final DateTime? previous = latest[booking.studentId];
+      if (previous == null || booking.slotStart.isAfter(previous)) {
+        latest[booking.studentId] = booking.slotStart;
+      }
+    }
+    setState(() {
+      _students = students;
+      _latestSessionByStudent = latest;
+      _selectedStudentIds
+        ..clear()
+        ..addAll(students.map((({String uid, String name}) s) => s.uid));
+    });
+  }
+
+  Future<void> _pickDestination() async {
+    final ClassroomProvider classroom = context.read<ClassroomProvider>();
+    final ({
+      String courseId,
+      String courseTitle,
+      String? moduleId,
+      String? moduleTitle,
+    })?
+    result = await showCourseModulePicker(
+      context,
+      courses: classroom.courses,
+      modules: classroom.modules,
+    );
+    if (result == null || !mounted) return;
+    setState(() {
+      _courseId = result.courseId.isEmpty ? null : result.courseId;
+      _moduleId = result.moduleId;
+    });
   }
 
   Future<void> _pickFile() async {
@@ -144,16 +217,29 @@ class _CreateAssignmentScreenState extends State<CreateAssignmentScreen> {
     String? attachmentType,
   }) async {
     setState(() => _isCreating = true);
+    final String tutorName =
+        context.read<AuthProvider>().currentUser?.displayName ?? '';
+    final List<({String uid, String name})> recipients = _students
+        .where(
+          (({String uid, String name}) student) =>
+              _selectedStudentIds.contains(student.uid),
+        )
+        .toList(growable: false);
+    int created = 0;
     try {
-      await classroom.createAssignment(
+      created = (await classroom.createAssignmentsForStudents(
         tutorId: widget.tutorId,
-        studentId: 'all-students',
+        tutorName: tutorName,
+        students: recipients,
         title: title,
         instructions: _instructionsController.text.trim(),
         dueDate: _dueDate,
         attachmentUrl: attachmentUrl,
         attachmentType: attachmentType,
-      );
+        courseId: _courseId,
+        moduleId: _moduleId,
+      ))
+          .length;
     } catch (error) {
       if (!mounted) return;
       setState(() {
@@ -163,6 +249,9 @@ class _CreateAssignmentScreenState extends State<CreateAssignmentScreen> {
       return;
     }
     if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text('Assigned to $created students')),
+    );
     Navigator.of(context).pop();
   }
 
@@ -226,14 +315,30 @@ class _CreateAssignmentScreenState extends State<CreateAssignmentScreen> {
     final bool hasPendingError = pendingUpload?.error != null;
     final bool isBusy = isUploading || _isCreating;
     final String? displayedError = _errorMessage ?? pendingUpload?.error;
+    final ClassroomProvider classroomProvider = context
+        .read<ClassroomProvider>();
+    String destinationLabel = 'No course - standalone';
+    if (_courseId != null) {
+      final course = classroomProvider.courses
+          .where((course) => course.id == _courseId)
+          .firstOrNull;
+      final module = _moduleId == null
+          ? null
+          : classroomProvider.modules
+                .where((module) => module.id == _moduleId)
+                .firstOrNull;
+      destinationLabel = module != null
+          ? '${course?.title ?? 'Course'} · ${module.title}'
+          : (course?.title ?? 'Course');
+    }
 
     return ScreenScaffold(
       title: widget.existingAssignment != null
           ? 'Edit assignment'
           : 'New assignment',
-      subtitle: widget.existingAssignment != null
+      subtitle: _isEdit
           ? 'Edit this task for all students.'
-          : 'Create a task for all students.',
+          : 'Pick a destination, then choose who receives it.',
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
@@ -267,6 +372,111 @@ class _CreateAssignmentScreenState extends State<CreateAssignmentScreen> {
                     isRequired: true,
                     isBusy: isBusy,
                   ),
+                  if (!_isEdit) ...<Widget>[
+                    const SizedBox(height: 14),
+                    SectionCard(
+                      child: Row(
+                        children: <Widget>[
+                          const Icon(
+                            Icons.folder_outlined,
+                            size: 20,
+                            color: AppColors.inkSoft,
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: <Widget>[
+                                Text(
+                                  'Destination',
+                                  style: Theme.of(context).textTheme.bodySmall
+                                      ?.copyWith(color: AppColors.muted),
+                                ),
+                                Text(
+                                  destinationLabel,
+                                  style: Theme.of(context).textTheme.bodyMedium
+                                      ?.copyWith(
+                                        fontWeight: FontWeight.w600,
+                                        color: AppColors.ink,
+                                      ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          TextButton(
+                            onPressed: isBusy ? null : _pickDestination,
+                            child: const Text('Change'),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 14),
+                    Text('Recipients', style: Theme.of(context).textTheme.titleMedium),
+                    const SizedBox(height: 4),
+                    if (_students.isEmpty)
+                      Text(
+                        'No students yet - assignments can be created once a student books a session.',
+                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                          color: AppColors.muted,
+                        ),
+                      )
+                    else ...<Widget>[
+                      Row(
+                        children: <Widget>[
+                          Expanded(
+                            child: Text(
+                              '${_selectedStudentIds.length} of ${_students.length} selected',
+                              style: Theme.of(context).textTheme.bodySmall
+                                  ?.copyWith(color: AppColors.muted),
+                            ),
+                          ),
+                          TextButton(
+                            onPressed: () => setState(() {
+                              _selectedStudentIds
+                                ..clear()
+                                ..addAll(
+                                  _students.map(
+                                    (({String uid, String name}) s) => s.uid,
+                                  ),
+                                );
+                            }),
+                            child: const Text('Select all'),
+                          ),
+                          TextButton(
+                            onPressed: () =>
+                                setState(_selectedStudentIds.clear),
+                            child: const Text('Clear all'),
+                          ),
+                        ],
+                      ),
+                      for (final ({String uid, String name}) student
+                          in _students)
+                        CheckboxListTile(
+                          value: _selectedStudentIds.contains(student.uid),
+                          onChanged: isBusy
+                              ? null
+                              : (bool? checked) => setState(() {
+                                  if (checked == true) {
+                                    _selectedStudentIds.add(student.uid);
+                                  } else {
+                                    _selectedStudentIds.remove(student.uid);
+                                  }
+                                }),
+                          controlAffinity: ListTileControlAffinity.leading,
+                          contentPadding: EdgeInsets.zero,
+                          dense: true,
+                          title: Text(student.name),
+                          subtitle: () {
+                            final DateTime? last =
+                                _latestSessionByStudent[student.uid];
+                            if (last == null) return null;
+                            return Text(
+                              'Last session ${DateFormat('d MMM').format(last)}',
+                            );
+                          }(),
+                        ),
+                    ],
+                  ],
                   const SizedBox(height: 14),
                   if (_pickedFileName != null) ...<Widget>[
                     SectionCard(
@@ -318,7 +528,10 @@ class _CreateAssignmentScreenState extends State<CreateAssignmentScreen> {
           ),
           const SizedBox(height: 12),
           FilledButton(
-            onPressed: isBusy || _titleController.text.trim().isEmpty
+            onPressed: isBusy ||
+                    _titleController.text.trim().isEmpty ||
+                    (!_isEdit &&
+                        (_students.isEmpty || _selectedStudentIds.isEmpty))
                 ? null
                 : _handleCreate,
             child: isBusy
@@ -333,9 +546,9 @@ class _CreateAssignmentScreenState extends State<CreateAssignmentScreen> {
                     ),
                   )
                 : Text(
-                    widget.existingAssignment != null
+                    _isEdit
                         ? 'Update assignment'
-                        : 'Create assignment',
+                        : 'Assign to ${_selectedStudentIds.length} student${_selectedStudentIds.length == 1 ? '' : 's'}',
                   ),
           ),
         ],

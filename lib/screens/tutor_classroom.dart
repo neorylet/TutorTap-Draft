@@ -17,6 +17,7 @@ import '../providers/classroom_provider.dart';
 import '../routing/app_routes.dart';
 import '../services/firestore_service.dart';
 import '../widgets/confirm_dialog.dart';
+import '../widgets/course_module_picker.dart';
 import '../widgets/labeled_fields_dialog.dart';
 import '../widgets/segmented_control.dart';
 import '../widgets/status_badge.dart';
@@ -683,21 +684,44 @@ class _TutorClassroomScreenState extends State<TutorClassroomScreen> {
   Future<void> _add(String? tutorId) async {
     if (tutorId == null) return;
 
-    if (_tab == 'assignments') {
-      Navigator.of(context).push(
-        MaterialPageRoute<void>(
-          builder: (_) => CreateAssignmentScreen(tutorId: tutorId),
-        ),
+    if (_tab == 'assignments' || _tab == 'exams') {
+      final ClassroomProvider classroom = context.read<ClassroomProvider>();
+      final ({
+        String courseId,
+        String courseTitle,
+        String? moduleId,
+        String? moduleTitle,
+      })?
+      destination = await showCourseModulePicker(
+        context,
+        courses: classroom.courses,
+        modules: classroom.modules,
       );
-      return;
-    }
-
-    if (_tab == 'exams') {
-      Navigator.of(context).push(
-        MaterialPageRoute<void>(
-          builder: (_) => CreateExamScreen(tutorId: tutorId),
-        ),
-      );
+      if (destination == null || !mounted) return;
+      final String? courseId = destination.courseId.isEmpty
+          ? null
+          : destination.courseId;
+      if (_tab == 'assignments') {
+        Navigator.of(context).push(
+          MaterialPageRoute<void>(
+            builder: (_) => CreateAssignmentScreen(
+              tutorId: tutorId,
+              preselectedCourseId: courseId,
+              preselectedModuleId: destination.moduleId,
+            ),
+          ),
+        );
+      } else {
+        Navigator.of(context).push(
+          MaterialPageRoute<void>(
+            builder: (_) => CreateExamScreen(
+              tutorId: tutorId,
+              moduleId: destination.moduleId,
+              preselectedCourseId: courseId,
+            ),
+          ),
+        );
+      }
       return;
     }
 

@@ -13,17 +13,24 @@ class CreateExamScreen extends StatefulWidget {
     required this.tutorId,
     this.moduleId,
     this.existingExam,
+    this.preselectedCourseId,
+    this.preselectedModuleId,
   });
 
   final String tutorId;
   final String? moduleId;
   final Exam? existingExam;
+  final String? preselectedCourseId;
+  final String? preselectedModuleId;
 
   @override
   State<CreateExamScreen> createState() => _CreateExamScreenState();
 }
 
 class _CreateExamScreenState extends State<CreateExamScreen> {
+  String? get _effectiveModuleId =>
+      widget.moduleId ?? widget.preselectedModuleId;
+
   late final TextEditingController _titleController;
   final List<_QuestionData> _questions = <_QuestionData>[];
   DateTime? _dueDate;
@@ -104,7 +111,7 @@ class _CreateExamScreenState extends State<CreateExamScreen> {
       questions: questions,
       attempts: <ExamAttempt>[],
       dueDate: _dueDate,
-      moduleId: widget.moduleId,
+      moduleId: _effectiveModuleId,
     );
 
     final bool success = await provider.createExam(exam);
@@ -142,7 +149,7 @@ class _CreateExamScreenState extends State<CreateExamScreen> {
       title: _titleController.text.trim(),
       questions: questions,
       dueDate: _dueDate,
-      moduleId: widget.moduleId,
+      moduleId: _effectiveModuleId,
     );
 
     final bool success = await provider.updateExam(exam);
