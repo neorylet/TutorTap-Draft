@@ -123,7 +123,7 @@ class FirestoreService {
   Stream<List<Booking>> watchBookingsForTutor(String tutorId) {
     return bookings
         .where('tutorId', isEqualTo: tutorId)
-        .orderBy('status')
+        .orderBy('slotStart', descending: true)
         .snapshots()
         .map(_bookingsFromSnapshot);
   }
