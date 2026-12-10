@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../models/booking.dart';
 import '../models/chat_args.dart';
 import '../models/course.dart';
 import '../screens/admin_review_screen.dart';
@@ -7,6 +8,7 @@ import '../screens/assignment.dart';
 import '../screens/booking_detail.dart';
 import '../screens/bookings.dart';
 import '../screens/browse.dart';
+import '../screens/call_screen.dart';
 import '../screens/chat_screen.dart';
 import '../screens/chats_screen.dart';
 import '../screens/checkout.dart';
@@ -46,6 +48,7 @@ abstract final class AppRoutes {
   static const String confirmation = '/confirmation';
   static const String bookings = '/bookings';
   static const String bookingDetail = '/booking-detail';
+  static const String call = '/call';
   static const String chats = '/chats';
   static const String chat = '/chat';
   static const String reschedule = '/reschedule';
@@ -80,6 +83,14 @@ abstract final class AppRoutes {
     confirmation: (BuildContext context) => const ConfirmationScreen(),
     bookings: (BuildContext context) => const BookingsScreen(),
     bookingDetail: (BuildContext context) => const BookingDetailScreen(),
+    call: (BuildContext context) {
+      final Booking? booking =
+          ModalRoute.of(context)?.settings.arguments as Booking?;
+      if (booking == null) {
+        return const Scaffold(body: Center(child: Text('Booking not found')));
+      }
+      return CallScreen(booking: booking);
+    },
     chats: (BuildContext context) => const ChatsScreen(),
     chat: (BuildContext context) {
       final ChatArgs? args =
@@ -114,10 +125,8 @@ abstract final class AppRoutes {
         roleGuard(context, const GradingScreen()),
     tutorEarnings: (BuildContext context) =>
         roleGuard(context, const TutorEarningsScreen()),
-    tutorProfileVerification: (BuildContext context) => roleGuard(
-        context,
-        const TutorProfileVerificationScreen(),
-      ),
+    tutorProfileVerification: (BuildContext context) =>
+        roleGuard(context, const TutorProfileVerificationScreen()),
     tutorAvailability: (BuildContext context) =>
         roleGuard(context, const TutorAvailabilityScreen()),
     adminReview: (BuildContext context) => const AdminReviewScreen(),
