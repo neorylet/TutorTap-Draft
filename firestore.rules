@@ -332,7 +332,11 @@ service cloud.firestore {
       allow update: if isSignedIn() && (
         (
           resource.data.tutorId == request.auth.uid &&
-          affectedKeys().hasOnly(['grade', 'feedback', 'status'])
+          affectedKeys().hasOnly([
+            'title', 'instructions', 'dueDate', 'maxScore',
+            'attachmentUrl', 'attachmentType',
+            'grade', 'feedback', 'status',
+          ])
         ) ||
         (
           resource.data.studentId == request.auth.uid &&
