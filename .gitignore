@@ -50,3 +50,6 @@ app.*.map.json
 # Cloudinary purge tool
 /tool/node_modules/
 /tool/service-account*.json
+
+android/build/
+android/.kotlin/
