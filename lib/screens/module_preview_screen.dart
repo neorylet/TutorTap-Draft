@@ -222,24 +222,43 @@ class ModulePreviewScreen extends StatelessWidget {
                             style: Theme.of(context).textTheme.bodySmall,
                           ),
                         const SizedBox(height: 12),
-                        FilledButton.icon(
-                          onPressed: () => Navigator.of(context).push(
-                            MaterialPageRoute<void>(
-                              builder: (_) => ExamPreviewScreen(
-                                exam: attachedExam,
-                                tutorId: tutorId,
+                        Row(
+                          children: <Widget>[
+                            FilledButton.icon(
+                              onPressed: () => Navigator.of(context).push(
+                                MaterialPageRoute<void>(
+                                  builder: (_) => ExamPreviewScreen(
+                                    exam: attachedExam,
+                                    tutorId: tutorId,
+                                  ),
+                                ),
                               ),
+                              icon: const Icon(Icons.visibility),
+                              label: const Text('View quiz'),
                             ),
-                          ),
-                          icon: const Icon(Icons.visibility),
-                          label: const Text('View quiz'),
+                            const SizedBox(width: 8),
+                            TextButton(
+                              onPressed: () =>
+                                  _detachQuiz(context, live.id, tutorId),
+                              child: const Text('Detach'),
+                            ),
+                          ],
                         ),
-                      ] else
+                      ] else ...<Widget>[
                         const Text(
                           'No quiz attached',
                           style: TextStyle(color: AppColors.muted),
                         ),
-                    ],
+                        const SizedBox(height: 12),
+                        PillButton(
+                          label: 'Attach quiz',
+                          icon: Icons.add,
+                          variant: PillButtonVariant.secondary,
+                          expanded: false,
+                          onPressed: () =>
+                              _showAttachQuizDialog(context, live.id, tutorId),
+                        ),
+                      ],                    ],
                   ),
                 ),
               ),
@@ -271,6 +290,7 @@ class ModulePreviewScreen extends StatelessWidget {
                     const SizedBox(height: 12),
                     PillButton(
                       label: 'Add assignment',
+                      icon: Icons.add,
                       variant: PillButtonVariant.secondary,
                       onPressed: () => Navigator.of(context).push(
                         MaterialPageRoute<void>(
