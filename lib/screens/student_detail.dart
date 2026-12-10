@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
+import '../models/assignment.dart';
 import '../models/booking.dart';
 import '../models/chat_args.dart';
 import '../providers/auth_provider.dart';
@@ -21,8 +22,11 @@ class StudentDetailScreen extends StatefulWidget {
 
 class _StudentDetailScreenState extends State<StudentDetailScreen> {
   StreamSubscription<List<Booking>>? _subscription;
+  StreamSubscription<List<Assignment>>? _assignmentsSubscription;
   List<Booking> _bookings = <Booking>[];
+  List<Assignment> _assignments = <Assignment>[];
   bool _loaded = false;
+  bool _assignmentsLoaded = false;
   bool _initialized = false;
   String _studentId = '';
   String _studentName = 'Student';
@@ -71,14 +75,42 @@ class _StudentDetailScreenState extends State<StudentDetailScreen> {
               });
             },
           );
+      _assignmentsSubscription = context
+          .read<FirestoreService>()
+          .watchAssignmentsForTutor(uid)
+          .listen(
+            (List<Assignment> all) {
+              if (!mounted) return;
+              final List<Assignment> filtered = all
+                  .where((Assignment a) => a.studentId == _studentId)
+                  .toList(growable: false)
+                ..sort(
+                  (Assignment a, Assignment b) =>
+                      b.dueDate.compareTo(a.dueDate),
+                );
+              setState(() {
+                _assignments = filtered;
+                _assignmentsLoaded = true;
+              });
+            },
+            onError: (Object error) {
+              debugPrint('[STREAM] student_detail assignments failed: $error');
+              if (!mounted) return;
+              setState(() => _assignmentsLoaded = true);
+            },
+          );
     } else {
-      setState(() => _loaded = true);
+      setState(() {
+        _loaded = true;
+        _assignmentsLoaded = true;
+      });
     }
   }
 
   @override
   void dispose() {
     _subscription?.cancel();
+    _assignmentsSubscription?.cancel();
     super.dispose();
   }
 
@@ -135,10 +167,6 @@ class _StudentDetailScreenState extends State<StudentDetailScreen> {
       ],
       body: !_loaded
           ? const Center(child: CircularProgressIndicator())
-          : _bookings.isEmpty
-          ? const Center(
-              child: EmptyHint(message: 'No sessions with this student yet.'),
-            )
           : ListView(
               children: <Widget>[
                 SectionCard(
@@ -236,8 +264,42 @@ class _StudentDetailScreenState extends State<StudentDetailScreen> {
                   ),
                 ),
                 const SizedBox(height: 12),
+                Text('Classroom', style: Theme.of(context).textTheme.titleLarge),
+                const SizedBox(height: 10),
+                if (!_assignmentsLoaded)
+                  const Padding(
+                    padding: EdgeInsets.symmetric(vertical: 12),
+                    child: Center(
+                      child: SizedBox(
+                        width: 16,
+                        height: 16,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      ),
+                    ),
+                  )
+                else if (_assignments.isEmpty)
+                  const SectionCard(
+                    child: EmptyHint(
+                      title: 'No assignments yet',
+                      message:
+                          'Assignments you create for this student appear here.',
+                    ),
+                  )
+                else
+                  for (final Assignment assignment in _assignments)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 8),
+                      child: _StudentAssignmentCard(assignment: assignment),
+                    ),
                 Text('Sessions', style: Theme.of(context).textTheme.titleLarge),
                 const SizedBox(height: 10),
+                if (_bookings.isEmpty)
+                  const SectionCard(
+                    child: EmptyHint(
+                      title: 'No sessions yet',
+                      message: 'Bookings with this student appear here.',
+                    ),
+                  ),
                 for (final Booking booking in _bookings) ...<Widget>[
                   Padding(
                     padding: const EdgeInsets.only(bottom: 8),
@@ -284,6 +346,67 @@ class _StudentDetailScreenState extends State<StudentDetailScreen> {
                 ],
               ],
             ),
+    );
+  }
+}
+
+class _StudentAssignmentCard extends StatelessWidget {
+  const _StudentAssignmentCard({required this.assignment});
+
+  final Assignment assignment;
+
+  @override
+  Widget build(BuildContext context) {
+    final TextTheme text = Theme.of(context).textTheme;
+    final double? grade = assignment.grade;
+    final String gradeLabel = grade == null
+        ? ''
+        : '${grade % 1 == 0 ? grade.toInt() : grade}'
+              '/${assignment.maxScore % 1 == 0 ? assignment.maxScore.toInt() : assignment.maxScore}';
+    return SectionCard(
+      child: InkWell(
+        borderRadius: BorderRadius.circular(10),
+        onTap: () => Navigator.of(context).pushNamed(
+          AppRoutes.grading,
+          arguments: assignment,
+        ),
+        child: Row(
+          children: <Widget>[
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  Text(
+                    assignment.title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: text.bodyMedium?.copyWith(
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  const SizedBox(height: 3),
+                  Text(
+                    'Due ${DateFormat('d MMM, h:mm a').format(assignment.dueDate)}',
+                    style: text.bodySmall?.copyWith(
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            if (assignment.status == AssignmentStatus.graded &&
+                grade != null) ...<Widget>[
+              const SizedBox(width: 8),
+              Text(
+                gradeLabel,
+                style: text.bodySmall?.copyWith(fontWeight: FontWeight.w600),
+              ),
+            ],
+            const SizedBox(width: 8),
+            StatusBadge.fromStatus(assignment.status.value),
+          ],
+        ),
+      ),
     );
   }
 }
