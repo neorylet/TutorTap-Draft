@@ -11,6 +11,12 @@ service cloud.firestore {
       return isSignedIn() && request.auth.uid == uid;
     }
 
+    // Admin role is console-seeded in users/{uid}.role; a single get() keeps the expression budget small.
+    function isAdmin() {
+      return isSignedIn() &&
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin';
+    }
+
     function affectedKeys() {
       return request.resource.data.diff(resource.data).affectedKeys();
     }
@@ -154,6 +160,9 @@ service cloud.firestore {
         getAfter(/databases/$(database)/documents/reviews/$(request.resource.data.lastReviewId)).data.studentId == request.auth.uid &&
         getAfter(/databases/$(database)/documents/reviews/$(request.resource.data.lastReviewId)).data.tutorId == uid;
 
+      // Admin review: flip verification outcome only; application content stays owner-written.
+      allow update: if isAdmin() && affectedKeys().hasOnly(['verificationStatus']);
+
       allow delete: if false;
     }
 
@@ -258,26 +267,31 @@ service cloud.firestore {
     }
 
     // -------- VERIFICATION REQUESTS --------
-    // Read: owner only
+    // Read: owner or admin reviewer
     // Create: owner only, status must be 'pending', fields whitelisted
-    // Update: owner only, status must remain 'pending', only status/idType writable
-    // Reviewer fields are Admin-SDK only (via Firebase Console or admin script)
+    // Update (owner): status must remain 'pending'; content fields + optional ID document fields only
+    // Update (admin): review outcome only (status/reviewedAt/reviewedBy/updatedAt) — no application content
     match /verification_requests/{uid} {
-      allow read: if isOwner(uid);
+      allow read: if isOwner(uid) || isAdmin();
       allow create: if isOwner(uid) &&
         request.resource.data.uid == uid &&
         request.resource.data.status == 'pending' &&
         request.resource.data.keys().hasOnly([
           'uid', 'displayName', 'recipientEmail', 'subjects', 'languages',
-          'headline', 'hourlyRate', 'bio', 'status', 'updatedAt'
+          'headline', 'hourlyRate', 'bio', 'status', 'updatedAt',
+          'idDocumentUrl', 'idDocumentType', 'idDocumentPublicId'
         ]);
       allow update: if isOwner(uid) &&
         request.resource.data.uid == uid &&
         request.resource.data.status == 'pending' &&
         request.resource.data.keys().hasOnly([
           'uid', 'displayName', 'recipientEmail', 'subjects', 'languages',
-          'headline', 'hourlyRate', 'bio', 'status', 'updatedAt'
+          'headline', 'hourlyRate', 'bio', 'status', 'updatedAt',
+          'idDocumentUrl', 'idDocumentType', 'idDocumentPublicId'
         ]);
+      // Admin review: write decision metadata only; tutor content remains owner-authored.
+      allow update: if isAdmin() &&
+        affectedKeys().hasOnly(['status', 'reviewedAt', 'reviewedBy', 'updatedAt']);
       allow delete: if false;
     }
 
