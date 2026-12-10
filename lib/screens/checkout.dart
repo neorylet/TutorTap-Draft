@@ -11,7 +11,6 @@ import '../models/tutor_profile.dart';
 import '../providers/auth_provider.dart';
 import '../providers/booking_provider.dart';
 import '../routing/app_routes.dart';
-import '../widgets/app_form_field.dart';
 import '../widgets/pill_button.dart';
 import 'screen_scaffold.dart';
 
@@ -23,21 +22,12 @@ class CheckoutScreen extends StatefulWidget {
 }
 
 class _CheckoutScreenState extends State<CheckoutScreen> {
-  final TextEditingController _roomController =
-      TextEditingController(text: 'tutortap-online-room');
-
-  @override
-  void dispose() {
-    _roomController.dispose();
-    super.dispose();
-  }
-
   @override
   Widget build(BuildContext context) {
-    final CommissionBreakdown breakdown =
-        context.select<BookingProvider, CommissionBreakdown>(
-      (BookingProvider provider) => provider.breakdown,
-    );
+    final CommissionBreakdown breakdown = context
+        .select<BookingProvider, CommissionBreakdown>(
+          (BookingProvider provider) => provider.breakdown,
+        );
     final TutorProfile? tutor = context.select<BookingProvider, TutorProfile?>(
       (BookingProvider provider) => provider.selectedTutor,
     );
@@ -76,7 +66,9 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                     ),
                     child: Text(
                       tutor?.initials ?? '?',
-                      style: text.labelLarge?.copyWith(color: AppColors.inkSoft),
+                      style: text.labelLarge?.copyWith(
+                        color: AppColors.inkSoft,
+                      ),
                     ),
                   ),
                   const SizedBox(width: 12),
@@ -86,20 +78,28 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                       children: <Widget>[
                         Text(
                           tutor?.displayName ?? 'Tutor',
-                          style: text.titleMedium?.copyWith(color: AppColors.ink),
+                          style: text.titleMedium?.copyWith(
+                            color: AppColors.ink,
+                          ),
                         ),
                         const SizedBox(height: 4),
                         Text(
                           slot == null
                               ? 'No slot selected'
-                              : DateFormat('EEE d MMM · h:mm a').format(slot.start),
-                          style: text.bodySmall?.copyWith(color: AppColors.muted),
+                              : DateFormat('EEE d MMM · h:mm a')
+                                    .format(slot.start),
+                          style: text.bodySmall?.copyWith(
+                            color: AppColors.muted,
+                          ),
                         ),
-                        if (tutor != null && tutor.subjects.isNotEmpty) ...<Widget>[
+                        if (tutor != null &&
+                            tutor.subjects.isNotEmpty) ...<Widget>[
                           const SizedBox(height: 2),
                           Text(
                             tutor.subjects.first,
-                            style: text.bodySmall?.copyWith(color: AppColors.muted),
+                            style: text.bodySmall?.copyWith(
+                              color: AppColors.muted,
+                            ),
                           ),
                         ],
                       ],
@@ -123,12 +123,6 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
               ),
             ),
             const SizedBox(height: 12),
-            AppFormField(
-              controller: _roomController,
-              label: 'Online room name',
-              hint: 'tutortap-online-room',
-              prefixIcon: Icons.videocam_outlined,
-            ),
             if (error != null) ...<Widget>[
               const SizedBox(height: 10),
               Text(
@@ -139,10 +133,8 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
             const SizedBox(height: 18),
             PillButton(
               label: isCheckingOut ? 'Confirming...' : 'Confirm booking',
-              onPressed: isCheckingOut ||
-                      user == null ||
-                      tutor == null ||
-                      slot == null
+              onPressed:
+                  isCheckingOut || user == null || tutor == null || slot == null
                   ? null
                   : _confirm,
             ),
@@ -150,7 +142,10 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
             Text(
               'This is a simulated checkout. No real payment is taken.',
               textAlign: TextAlign.center,
-              style: text.bodySmall?.copyWith(fontSize: 10, color: AppColors.faint),
+              style: text.bodySmall?.copyWith(
+                fontSize: 10,
+                color: AppColors.faint,
+              ),
             ),
           ],
         ),
@@ -162,13 +157,14 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     final AppUser? currentUser = context.read<AuthProvider>().currentUser;
     if (currentUser == null) return;
     final Booking? booking = await context.read<BookingProvider>().checkout(
-          studentUid: currentUser.uid,
-          studentName: currentUser.displayName,
-          onlineSession: OnlineSession(
-            room: _roomController.text.trim(),
-            note: 'Generated for this simulated session.',
-          ),
-        );
+      studentUid: currentUser.uid,
+      studentName: currentUser.displayName,
+      onlineSession: const OnlineSession(
+        link: '',
+        room: 'tutortap-online-room',
+        note: 'Join from session details in the app.',
+      ),
+    );
     if (!mounted || booking == null) return;
     Navigator.of(context).pushNamed(AppRoutes.confirmation, arguments: booking);
   }

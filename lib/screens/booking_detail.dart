@@ -56,8 +56,9 @@ class _BookingDetailScreenState extends State<BookingDetailScreen> {
     final Booking? booking = _booking;
     if (booking == null || !mounted) return;
     try {
-      final Review? review =
-          await FirestoreService().fetchReviewForBooking(booking.id);
+      final Review? review = await FirestoreService().fetchReviewForBooking(
+        booking.id,
+      );
       if (!mounted) return;
       setState(() {
         _myReview = review;
@@ -131,7 +132,9 @@ class _BookingDetailScreenState extends State<BookingDetailScreen> {
     if (!mounted) return;
     if (!ok) {
       messenger.showSnackBar(
-        SnackBar(content: Text(chatProvider.error ?? 'Could not start conversation.')),
+        SnackBar(
+          content: Text(chatProvider.error ?? 'Could not start conversation.'),
+        ),
       );
       return;
     }
@@ -191,6 +194,19 @@ class _BookingDetailScreenState extends State<BookingDetailScreen> {
         (booking.status == BookingStatus.confirmed ||
             booking.status == BookingStatus.pending) &&
         !booking.isPast;
+    final DateTime now = DateTime.now();
+    final DateTime joinOpensAt = booking.slotStart.subtract(
+      const Duration(minutes: 15),
+    );
+    final bool joinWindow =
+        booking.status == BookingStatus.confirmed &&
+        !booking.isCancelled &&
+        !now.isBefore(joinOpensAt) &&
+        now.isBefore(booking.slotEnd);
+    final bool joinPending =
+        booking.status == BookingStatus.confirmed &&
+        !booking.isCancelled &&
+        now.isBefore(joinOpensAt);
 
     return ScreenScaffold(
       title: booking.tutorName,
@@ -211,13 +227,18 @@ class _BookingDetailScreenState extends State<BookingDetailScreen> {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: <Widget>[
                             Text(
-                              DateFormat('EEEE, d MMMM').format(booking.slotStart),
-                              style: text.titleMedium?.copyWith(color: AppColors.ink),
+                              DateFormat('EEEE, d MMMM')
+                                  .format(booking.slotStart),
+                              style: text.titleMedium?.copyWith(
+                                color: AppColors.ink,
+                              ),
                             ),
                             const SizedBox(height: 4),
                             Text(
                               '${DateFormat('h:mm a').format(booking.slotStart)} - ${DateFormat('h:mm a').format(booking.slotEnd)}',
-                              style: text.bodySmall?.copyWith(color: AppColors.muted),
+                              style: text.bodySmall?.copyWith(
+                                color: AppColors.muted,
+                              ),
                             ),
                           ],
                         ),
@@ -226,14 +247,8 @@ class _BookingDetailScreenState extends State<BookingDetailScreen> {
                     ],
                   ),
                   const SizedBox(height: 12),
-                  CardRow(
-                    label: 'Student',
-                    value: booking.studentName,
-                  ),
-                  CardRow(
-                    label: 'Subject',
-                    value: booking.subject,
-                  ),
+                  CardRow(label: 'Student', value: booking.studentName),
+                  CardRow(label: 'Subject', value: booking.subject),
                   CardRow(
                     label: 'Session type',
                     value: 'Online',
@@ -249,11 +264,32 @@ class _BookingDetailScreenState extends State<BookingDetailScreen> {
                 children: <Widget>[
                   Text('Online session', style: text.titleMedium),
                   const SizedBox(height: 10),
-                  MeetingLinkBox(
-                    link: booking.onlineSession.link,
-                    room: booking.onlineSession.room,
-                    note: booking.onlineSession.note,
-                  ),
+                  if (joinWindow) ...<Widget>[
+                    PillButton(
+                      label: 'Join session',
+                      icon: Icons.videocam_outlined,
+                      onPressed: () =>
+                          Navigator.of(context)
+                              .pushNamed(AppRoutes.call, arguments: booking),
+                    ),
+                  ] else if (joinPending) ...<Widget>[
+                    Text(
+                      'Join opens 15 minutes before your session.',
+                      style: text.bodySmall?.copyWith(color: AppColors.muted),
+                    ),
+                  ],
+                  if (booking.onlineSession.link.isNotEmpty) ...<Widget>[
+                    if (joinWindow || joinPending) const SizedBox(height: 10),
+                    Text(
+                      'External meeting link',
+                      style: text.labelSmall?.copyWith(color: AppColors.muted),
+                    ),
+                    const SizedBox(height: 6),
+                    MeetingLinkBox(
+                      link: booking.onlineSession.link,
+                      note: booking.onlineSession.note,
+                    ),
+                  ],
                 ],
               ),
             ),
@@ -278,10 +314,13 @@ class _BookingDetailScreenState extends State<BookingDetailScreen> {
                         style: text.bodySmall?.copyWith(color: AppColors.muted),
                       ),
                     ],
-                    if ((booking.rescheduleReason ?? '').isNotEmpty) ...<Widget>[
+                    if ((booking.rescheduleReason ?? '')
+                        .isNotEmpty) ...<Widget>[
                       const SizedBox(height: 4),
                       Text(
-                        RescheduleReasons.labelFor(booking.rescheduleReason ?? ''),
+                        RescheduleReasons.labelFor(
+                          booking.rescheduleReason ?? '',
+                        ),
                         style: text.bodySmall?.copyWith(color: AppColors.muted),
                       ),
                     ],
@@ -295,7 +334,8 @@ class _BookingDetailScreenState extends State<BookingDetailScreen> {
                     if (booking.rescheduledAt != null) ...<Widget>[
                       const SizedBox(height: 4),
                       Text(
-                        DateFormat('d MMM, h:mm a').format(booking.rescheduledAt!),
+                        DateFormat('d MMM, h:mm a')
+                            .format(booking.rescheduledAt!),
                         style: text.bodySmall?.copyWith(color: AppColors.faint),
                       ),
                     ],
@@ -320,7 +360,9 @@ class _BookingDetailScreenState extends State<BookingDetailScreen> {
                     if (booking.cancellationReason.isNotEmpty) ...<Widget>[
                       const SizedBox(height: 4),
                       Text(
-                        CancellationReasons.labelFor(booking.cancellationReason),
+                        CancellationReasons.labelFor(
+                          booking.cancellationReason,
+                        ),
                         style: text.bodySmall?.copyWith(color: AppColors.muted),
                       ),
                     ],
@@ -334,7 +376,8 @@ class _BookingDetailScreenState extends State<BookingDetailScreen> {
                     if (booking.cancelledAt != null) ...<Widget>[
                       const SizedBox(height: 4),
                       Text(
-                        DateFormat('d MMM, h:mm a').format(booking.cancelledAt!),
+                        DateFormat('d MMM, h:mm a')
+                            .format(booking.cancelledAt!),
                         style: text.bodySmall?.copyWith(color: AppColors.faint),
                       ),
                     ],
@@ -352,10 +395,7 @@ class _BookingDetailScreenState extends State<BookingDetailScreen> {
                       label: 'Total charged',
                       value: 'PHP ${booking.totalCharged.toStringAsFixed(2)}',
                     ),
-                    CardRow(
-                      label: 'Platform fee',
-                      value: 'Included',
-                    ),
+                    CardRow(label: 'Platform fee', value: 'Included'),
                     CardRow(
                       label: 'Payment mode',
                       value: booking.paymentMode,
@@ -393,7 +433,9 @@ class _BookingDetailScreenState extends State<BookingDetailScreen> {
                             await _loadReview();
                             if (!mounted) return;
                             messenger.showSnackBar(
-                              const SnackBar(content: Text('Thanks for the review.')),
+                              const SnackBar(
+                                content: Text('Thanks for the review.'),
+                              ),
                             );
                           },
                         )
@@ -405,7 +447,9 @@ class _BookingDetailScreenState extends State<BookingDetailScreen> {
                             Expanded(
                               child: Text(
                                 'You rated this session ${_myReview!.stars}/5',
-                                style: text.bodySmall?.copyWith(color: AppColors.muted),
+                                style: text.bodySmall?.copyWith(
+                                  color: AppColors.muted,
+                                ),
                               ),
                             ),
                           ],
@@ -414,7 +458,9 @@ class _BookingDetailScreenState extends State<BookingDetailScreen> {
                           const SizedBox(height: 4),
                           Text(
                             _myReview!.comment,
-                            style: text.bodySmall?.copyWith(color: AppColors.muted),
+                            style: text.bodySmall?.copyWith(
+                              color: AppColors.muted,
+                            ),
                           ),
                         ],
                       ],
@@ -447,7 +493,9 @@ class _BookingDetailScreenState extends State<BookingDetailScreen> {
                   onPressed: !canModify
                       ? null
                       : () async {
-                          final NavigatorState navigator = Navigator.of(context);
+                          final NavigatorState navigator = Navigator.of(
+                            context,
+                          );
                           final ScaffoldMessengerState messenger =
                               ScaffoldMessenger.of(context);
                           final dynamic rescheduled = await navigator.pushNamed(
@@ -456,7 +504,9 @@ class _BookingDetailScreenState extends State<BookingDetailScreen> {
                           );
                           if (!mounted || rescheduled != true) return;
                           messenger.showSnackBar(
-                            const SnackBar(content: Text('Booking rescheduled.')),
+                            const SnackBar(
+                              content: Text('Booking rescheduled.'),
+                            ),
                           );
                           navigator.pop();
                         },

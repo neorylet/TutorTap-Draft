@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
 import '../core/constants/app_constants.dart';
+import '../core/theme/app_colors.dart';
 import '../models/booking.dart';
 import '../routing/app_routes.dart';
 import '../widgets/lottie_slot.dart';
@@ -51,11 +52,17 @@ class ConfirmationScreen extends StatelessWidget {
                     style: Theme.of(context).textTheme.bodyMedium,
                   ),
                   const SizedBox(height: 12),
-                  MeetingLinkBox(
-                    link: booking.onlineSession.link,
-                    room: booking.onlineSession.room,
-                    note: booking.onlineSession.note,
-                  ),
+                  if (booking.onlineSession.link.isNotEmpty)
+                    MeetingLinkBox(
+                      link: booking.onlineSession.link,
+                      note: booking.onlineSession.note,
+                    )
+                  else
+                    Text(
+                      'Join from your bookings when the session starts.',
+                      style: Theme.of(context).textTheme.bodySmall
+                          ?.copyWith(color: AppColors.muted),
+                    ),
                   const SizedBox(height: 12),
                   _Detail(
                     label: 'Paid',
