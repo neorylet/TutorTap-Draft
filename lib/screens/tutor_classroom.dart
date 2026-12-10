@@ -22,7 +22,9 @@ import '../widgets/course_module_picker.dart';
 import '../widgets/labeled_fields_dialog.dart';
 import '../widgets/segmented_control.dart';
 import '../widgets/status_badge.dart';
+import '../models/module_file.dart';
 import 'create_assignment_screen.dart';
+import 'document_view_screen.dart';
 import 'create_exam_screen.dart';
 import 'exam_preview_screen.dart';
 import 'screen_scaffold.dart';
@@ -99,7 +101,7 @@ class _SessionTile extends StatelessWidget {
                 ),
                 const SizedBox(height: 3),
                 Text(
-                  statusParts.join(' ┬╖ '),
+                  statusParts.join(' Ã¢â€Â¬Ã¢â€¢â€“ '),
                   style: Theme.of(context).textTheme.bodySmall?.copyWith(
                     color: entry.isBooked
                         ? Theme.of(context).colorScheme.primary
@@ -157,7 +159,7 @@ class _ExamListTile extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: <Widget>[
                       Text(
-                        '${exam.title} ┬╖ ${exam.questions.length} questions',
+                        '${exam.title} Ã¢â€Â¬Ã¢â€¢â€“ ${exam.questions.length} questions',
                       ),
                       if (exam.dueDate != null)
                         Text(
@@ -560,7 +562,11 @@ class _TutorClassroomScreenState extends State<TutorClassroomScreen> {
                                 tutorId: user?.uid ?? '',
                                 onOpenAttachment: assignment.attachmentUrl == null
                                     ? null
-                                    : () => _openAttachment(assignment.attachmentUrl!),
+                                    : () => _openAttachment(
+                                        assignment.attachmentUrl!,
+                                        type: assignment.attachmentType,
+                                        title: assignment.title,
+                                      ),
                                 onEdit: () => Navigator.of(context).push(
                                   MaterialPageRoute<void>(
                                     builder: (_) => CreateAssignmentScreen(
@@ -901,7 +907,21 @@ class _TutorClassroomScreenState extends State<TutorClassroomScreen> {
     }
   }
 
-  Future<void> _openAttachment(String url) async {
+  Future<void> _openAttachment(String url, {String? type, String? title}) async {
+    if ((type ?? '').toLowerCase() == 'pdf') {
+      await Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) => DocumentViewScreen(
+            file: ModuleFile(
+              url: url,
+              name: (title == null || title.isEmpty) ? 'attachment.pdf' : '.pdf',
+              type: 'pdf',
+            ),
+          ),
+        ),
+      );
+      return;
+    }
     final Uri uri = Uri.parse(url);
     if (await canLaunchUrl(uri)) {
       await launchUrl(uri, mode: LaunchMode.externalApplication);

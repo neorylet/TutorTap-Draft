@@ -6,12 +6,14 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../models/app_user.dart';
 import '../models/assignment.dart';
+import '../models/module_file.dart';
 import '../providers/auth_provider.dart';
 import '../providers/classroom_provider.dart';
 import '../services/cloudinary_service.dart';
 import '../widgets/app_form_field.dart';
 import '../widgets/pill_button.dart';
 import '../widgets/status_badge.dart';
+import 'document_view_screen.dart';
 import 'screen_scaffold.dart';
 
 class AssignmentScreen extends StatefulWidget {
@@ -24,6 +26,7 @@ class AssignmentScreen extends StatefulWidget {
 class _AssignmentScreenState extends State<AssignmentScreen> {
   final TextEditingController _textController = TextEditingController();
   String? _uploadedUrl;
+  bool _submitting = false;
 
   @override
   void dispose() {
@@ -79,7 +82,7 @@ class _AssignmentScreenState extends State<AssignmentScreen> {
               const SizedBox(height: 12),
               SectionCard(
                 child: InkWell(
-                  onTap: () => _openAttachment(assignment.attachmentUrl!),
+                  onTap: () => _openAttachment(assignment),
                   child: Row(
                     children: <Widget>[
                       Icon(
@@ -163,17 +166,41 @@ class _AssignmentScreenState extends State<AssignmentScreen> {
               ),
             ],
             const SizedBox(height: 16),
-            PillButton(
-              label: 'Submit assignment',
-              onPressed: () => _submit(assignment),
-            ),
+            _submitting
+                ? const Center(
+                    child: SizedBox(
+                      width: 18,
+                      height: 18,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    ),
+                  )
+                : PillButton(
+                    label: 'Submit assignment',
+                    onPressed: () => _submit(assignment),
+                  ),
           ],
         ),
       ),
     );
   }
 
-  Future<void> _openAttachment(String url) async {
+  Future<void> _openAttachment(Assignment assignment) async {
+    final String? url = assignment.attachmentUrl;
+    if (url == null) return;
+    if (assignment.attachmentType == 'pdf') {
+      await Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) => DocumentViewScreen(
+            file: ModuleFile(
+              url: url,
+              name: '${assignment.title}.pdf',
+              type: 'pdf',
+            ),
+          ),
+        ),
+      );
+      return;
+    }
     final Uri uri = Uri.parse(url);
     if (await canLaunchUrl(uri)) {
       await launchUrl(uri, mode: LaunchMode.externalApplication);
@@ -207,6 +234,8 @@ class _AssignmentScreenState extends State<AssignmentScreen> {
   }
 
   Future<void> _submit(Assignment assignment) async {
+    if (_submitting) return;
+    setState(() => _submitting = true);
     final ClassroomProvider classroom = context.read<ClassroomProvider>();
     await classroom.submitAssignment(
       assignment: assignment,
@@ -216,6 +245,7 @@ class _AssignmentScreenState extends State<AssignmentScreen> {
       submissionUrl: _uploadedUrl,
     );
     if (!mounted) return;
+    setState(() => _submitting = false);
     Navigator.of(context).pop();
   }
 }
