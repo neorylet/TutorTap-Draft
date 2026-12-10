@@ -56,7 +56,9 @@ class _GradingScreenState extends State<GradingScreen> {
 
     return ScreenScaffold(
       title: 'Grade submission',
-      subtitle: assignment.title,
+      subtitle: (assignment.studentName == null || assignment.studentName!.isEmpty)
+          ? assignment.title
+          : '${assignment.title} · ${assignment.studentName}',
       body: SingleChildScrollView(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,

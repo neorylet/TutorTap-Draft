@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 import '../core/theme/app_colors.dart';
 import '../models/assignment.dart';
 import '../providers/classroom_provider.dart';
+import '../routing/app_routes.dart';
 import '../widgets/status_badge.dart';
 import '../screens/assignment_preview_screen.dart';
 
@@ -219,27 +220,36 @@ class _StudentAssignmentRow extends StatelessWidget {
         ? ''
         : ' · ${copy.grade! % 1 == 0 ? copy.grade!.toInt() : copy.grade}'
               '/${copy.maxScore % 1 == 0 ? copy.maxScore.toInt() : copy.maxScore}';
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 4),
-      child: Row(
-        children: <Widget>[
-          Expanded(
-            child: Text(
-              name,
-              style: text.bodySmall?.copyWith(color: AppColors.ink),
-            ),
-          ),
-          if (copy.status == AssignmentStatus.graded)
-            Text(
-              gradeLabel.trim(),
-              style: text.bodySmall?.copyWith(
-                color: AppColors.forest,
-                fontWeight: FontWeight.w600,
+    return InkWell(
+      borderRadius: BorderRadius.circular(10),
+      onTap: () => Navigator.of(context).pushNamed(
+        AppRoutes.grading,
+        arguments: copy,
+      ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
+        child: Row(
+          children: <Widget>[
+            Expanded(
+              child: Text(
+                name,
+                style: text.bodySmall?.copyWith(color: AppColors.ink),
               ),
             ),
-          const SizedBox(width: 8),
-          StatusBadge.fromStatus(copy.status.value),
-        ],
+            if (copy.status == AssignmentStatus.graded)
+              Text(
+                gradeLabel.trim(),
+                style: text.bodySmall?.copyWith(
+                  color: AppColors.forest,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            const SizedBox(width: 8),
+            StatusBadge.fromStatus(copy.status.value),
+            const SizedBox(width: 6),
+            const Icon(Icons.chevron_right, size: 16, color: AppColors.faint),
+          ],
+        ),
       ),
     );
   }
