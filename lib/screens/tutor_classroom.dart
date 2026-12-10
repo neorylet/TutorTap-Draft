@@ -16,12 +16,12 @@ import '../providers/booking_provider.dart';
 import '../providers/classroom_provider.dart';
 import '../routing/app_routes.dart';
 import '../services/firestore_service.dart';
+import '../widgets/assignment_checklist.dart';
 import '../widgets/confirm_dialog.dart';
 import '../widgets/course_module_picker.dart';
 import '../widgets/labeled_fields_dialog.dart';
 import '../widgets/segmented_control.dart';
 import '../widgets/status_badge.dart';
-import 'assignment_preview_screen.dart';
 import 'create_assignment_screen.dart';
 import 'create_exam_screen.dart';
 import 'exam_preview_screen.dart';
@@ -99,7 +99,7 @@ class _SessionTile extends StatelessWidget {
                 ),
                 const SizedBox(height: 3),
                 Text(
-                  statusParts.join(' · '),
+                  statusParts.join(' ┬╖ '),
                   style: Theme.of(context).textTheme.bodySmall?.copyWith(
                     color: entry.isBooked
                         ? Theme.of(context).colorScheme.primary
@@ -157,7 +157,7 @@ class _ExamListTile extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: <Widget>[
                       Text(
-                        '${exam.title} · ${exam.questions.length} questions',
+                        '${exam.title} ┬╖ ${exam.questions.length} questions',
                       ),
                       if (exam.dueDate != null)
                         Text(
@@ -208,92 +208,170 @@ class _ExamListTile extends StatelessWidget {
   }
 }
 
-class _AssignmentListTile extends StatelessWidget {
-  const _AssignmentListTile({
+class _AssignmentGroupTile extends StatefulWidget {
+  const _AssignmentGroupTile({
     required this.assignment,
-    required this.onTap,
-    required this.onOpenAttachment,
+    required this.copies,
+    required this.tutorId,
     required this.onEdit,
     required this.onDelete,
+    this.onOpenAttachment,
   });
 
   final Assignment assignment;
-  final VoidCallback onTap;
-  final VoidCallback onOpenAttachment;
+  final List<Assignment> copies;
+  final String tutorId;
   final VoidCallback onEdit;
   final VoidCallback onDelete;
+  final VoidCallback? onOpenAttachment;
+
+  @override
+  State<_AssignmentGroupTile> createState() => _AssignmentGroupTileState();
+}
+
+class _AssignmentGroupTileState extends State<_AssignmentGroupTile> {
+  bool _expanded = false;
+  bool _loading = false;
+  bool _loaded = false;
+  List<({String uid, String name})> _students = <({String uid, String name})>[];
+
+  Future<void> _toggle() async {
+    setState(() => _expanded = !_expanded);
+    if (!_expanded || _loaded || _loading) return;
+    setState(() => _loading = true);
+    final ClassroomProvider classroom = context.read<ClassroomProvider>();
+    final List<({String uid, String name})> students =
+        await classroom.fetchStudentsForTutor(widget.tutorId);
+    if (!mounted) return;
+    setState(() {
+      _loading = false;
+      _loaded = true;
+      _students = students;
+    });
+  }
+
+  String _aggregateStatus() {
+    final List<Assignment> copies = widget.copies;
+    if (copies.isEmpty) return widget.assignment.status.value;
+    final bool allGraded =
+        copies.every((Assignment a) => a.status == AssignmentStatus.graded);
+    if (allGraded) return AssignmentStatus.graded.value;
+    final bool allSubmitted = copies.every(
+      (Assignment a) =>
+          a.status == AssignmentStatus.submitted ||
+          a.status == AssignmentStatus.graded,
+    );
+    if (allSubmitted) return AssignmentStatus.submitted.value;
+    return AssignmentStatus.assigned.value;
+  }
 
   @override
   Widget build(BuildContext context) {
-    final String? attachmentUrl = assignment.attachmentUrl;
-    final IconData attachmentIcon = assignment.attachmentType == 'pdf'
-        ? Icons.picture_as_pdf
-        : Icons.slideshow;
-
+    final Assignment assignment = widget.assignment;
+    final int done = widget.copies
+        .where(
+          (Assignment a) =>
+              a.status == AssignmentStatus.submitted ||
+              a.status == AssignmentStatus.graded,
+        )
+        .length;
+    final String subtitle =
+        '${widget.copies.length} student${widget.copies.length == 1 ? '' : 's'} \u00B7 $done done';
+    final TextTheme text = Theme.of(context).textTheme;
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(16),
-        child: SectionCard(
-          child: Row(
-            children: <Widget>[
-              const Icon(Icons.assignment_outlined),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: <Widget>[
-                    Text(assignment.title),
-                    const SizedBox(height: 3),
-                    Text(
-                      'Due ${DateFormat('d MMM, h:mm a').format(assignment.dueDate)}',
-                      style: Theme.of(context).textTheme.bodySmall,
-                    ),
-                  ],
-                ),
-              ),
-              if (attachmentUrl != null)
-                IconButton(
-                  icon: Icon(attachmentIcon),
-                  tooltip: 'Open attachment',
-                  onPressed: onOpenAttachment,
-                ),
-              StatusBadge.fromStatus(assignment.status.value),
-              PopupMenuButton<String>(
-                icon: const Icon(Icons.more_vert),
-                onSelected: (String value) {
-                  if (value == 'edit') {
-                    onEdit();
-                  } else if (value == 'delete') {
-                    onDelete();
-                  }
-                },
-                itemBuilder: (context) => <PopupMenuEntry<String>>[
-                  const PopupMenuItem<String>(
-                    value: 'edit',
-                    child: Row(
+      child: SectionCard(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            InkWell(
+              onTap: _toggle,
+              borderRadius: BorderRadius.circular(10),
+              child: Row(
+                children: <Widget>[
+                  const Icon(Icons.assignment_outlined),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: <Widget>[
-                        Icon(Icons.edit_outlined),
-                        SizedBox(width: 8),
-                        Text('Edit'),
+                        Text(assignment.title),
+                        const SizedBox(height: 3),
+                        Text(
+                          'Due ${DateFormat('d MMM, h:mm a').format(assignment.dueDate)}',
+                          style: text.bodySmall,
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          subtitle,
+                          style: text.bodySmall?.copyWith(color: AppColors.muted),
+                        ),
                       ],
                     ),
                   ),
-                  const PopupMenuItem<String>(
-                    value: 'delete',
-                    child: Row(
-                      children: <Widget>[
-                        Icon(Icons.delete_outline),
-                        SizedBox(width: 8),
-                        Text('Delete'),
-                      ],
+                  if (widget.onOpenAttachment != null)
+                    IconButton(
+                      icon: Icon(
+                        assignment.attachmentType == 'pdf'
+                            ? Icons.picture_as_pdf
+                            : Icons.slideshow,
+                      ),
+                      tooltip: 'Open attachment',
+                      onPressed: widget.onOpenAttachment,
                     ),
+                  StatusBadge.fromStatus(_aggregateStatus()),
+                  PopupMenuButton<String>(
+                    icon: const Icon(Icons.more_vert),
+                    onSelected: (String value) {
+                      if (value == 'edit') {
+                        widget.onEdit();
+                      } else if (value == 'delete') {
+                        widget.onDelete();
+                      }
+                    },
+                    itemBuilder: (context) => const <PopupMenuEntry<String>>[
+                      PopupMenuItem<String>(
+                        value: 'edit',
+                        child: Row(
+                          children: <Widget>[
+                            Icon(Icons.edit_outlined),
+                            SizedBox(width: 8),
+                            Text('Edit'),
+                          ],
+                        ),
+                      ),
+                      PopupMenuItem<String>(
+                        value: 'delete',
+                        child: Row(
+                          children: <Widget>[
+                            Icon(Icons.delete_outline),
+                            SizedBox(width: 8),
+                            Text('Delete'),
+                          ],
+                        ),
+                      ),
+                    ],
                   ),
                 ],
               ),
-            ],
-          ),
+            ),
+            if (_expanded)
+              _loading
+                  ? const Padding(
+                      padding: EdgeInsets.symmetric(vertical: 8),
+                      child: Center(
+                        child: SizedBox(
+                          width: 16,
+                          height: 16,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        ),
+                      ),
+                    )
+                  : AssignmentChecklistBody(
+                      students: _students,
+                      copies: widget.copies,
+                    ),
+          ],
         ),
       ),
     );
@@ -458,34 +536,48 @@ class _TutorClassroomScreenState extends State<TutorClassroomScreen> {
               'assignments' =>
                 assignments.isEmpty
                     ? const EmptyHint(message: 'No assignments yet.')
-                    : ListView.builder(
-                        itemCount: assignments.length,
-                        itemBuilder: (BuildContext context, int index) {
-                          final Assignment assignment = assignments[index];
-                          return _AssignmentListTile(
-                            assignment: assignment,
-                            onTap: () => Navigator.of(context).push(
-                              MaterialPageRoute<void>(
-                                builder: (_) => AssignmentPreviewScreen(
-                                  assignment: assignment,
-                                  tutorId: user?.uid ?? '',
+                    : Builder(
+                        builder: (BuildContext context) {
+                          final Map<String, List<Assignment>> grouped =
+                              <String, List<Assignment>>{};
+                          for (final Assignment a in assignments) {
+                            final String key =
+                                '${a.title}|${a.courseId ?? ''}|${a.moduleId ?? ''}|${a.dueDate.toIso8601String()}';
+                            grouped.putIfAbsent(key, () => <Assignment>[]).add(a);
+                          }
+                          final List<List<Assignment>> groups =
+                              grouped.values.toList(growable: false)
+                                ..sort((List<Assignment> a, List<Assignment> b) =>
+                                    a.first.dueDate.compareTo(b.first.dueDate));
+                          return ListView.builder(
+                            itemCount: groups.length,
+                            itemBuilder: (BuildContext context, int index) {
+                              final List<Assignment> group = groups[index];
+                              final Assignment assignment = group.first;
+                              return _AssignmentGroupTile(
+                                assignment: assignment,
+                                copies: group,
+                                tutorId: user?.uid ?? '',
+                                onOpenAttachment: assignment.attachmentUrl == null
+                                    ? null
+                                    : () => _openAttachment(assignment.attachmentUrl!),
+                                onEdit: () => Navigator.of(context).push(
+                                  MaterialPageRoute<void>(
+                                    builder: (_) => CreateAssignmentScreen(
+                                      tutorId: user?.uid ?? '',
+                                      existingAssignment: assignment,
+                                      groupIds: group
+                                          .map((Assignment a) => a.id)
+                                          .toList(growable: false),
+                                    ),
+                                  ),
                                 ),
-                              ),
-                            ),
-                            onOpenAttachment: () =>
-                                _openAttachment(assignment.attachmentUrl!),
-                            onEdit: () => Navigator.of(context).push(
-                              MaterialPageRoute<void>(
-                                builder: (_) => CreateAssignmentScreen(
-                                  tutorId: user?.uid ?? '',
-                                  existingAssignment: assignment,
+                                onDelete: () => _showDeleteAssignmentGroupDialog(
+                                  context,
+                                  group,
                                 ),
-                              ),
-                            ),
-                            onDelete: () => _showDeleteAssignmentDialog(
-                              context,
-                              assignment,
-                            ),
+                              );
+                            },
                           );
                         },
                       ),
@@ -778,38 +870,32 @@ class _TutorClassroomScreenState extends State<TutorClassroomScreen> {
     }
   }
 
-  Future<void> _showDeleteAssignmentDialog(
+  Future<void> _showDeleteAssignmentGroupDialog(
     BuildContext context,
-    Assignment assignment,
+    List<Assignment> group,
   ) async {
-    final ClassroomProvider classroomProvider = context
-        .read<ClassroomProvider>();
-    final ScaffoldMessengerState scaffoldMessenger = ScaffoldMessenger.of(
-      context,
-    );
-
+    final ClassroomProvider classroomProvider = context.read<ClassroomProvider>();
+    final ScaffoldMessengerState scaffoldMessenger = ScaffoldMessenger.of(context);
+    final Assignment first = group.first;
     final bool? confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => ConfirmDialog(
         title: 'Delete Assignment',
-        message: 'Delete "${assignment.title}"? This action cannot be undone.',
+        message:
+            'Delete "${first.title}" for all ${group.length} student${group.length == 1 ? '' : 's'}? This action cannot be undone.',
         confirmLabel: 'Delete',
       ),
     );
-
     if (confirmed != true || !mounted) return;
-
-    final bool success = await classroomProvider.deleteAssignment(
-      assignmentId: assignment.id,
+    final bool success = await classroomProvider.deleteAssignmentsForGroup(
+      ids: group.map((Assignment a) => a.id).toList(growable: false),
     );
-
     if (!mounted) return;
-
     if (!success) {
       final String? error = classroomProvider.error;
       if (error != null) {
         scaffoldMessenger.showSnackBar(
-          SnackBar(content: Text('Failed to delete assignment: $error')),
+          SnackBar(content: Text('Failed to delete assignment: ')),
         );
       }
     }

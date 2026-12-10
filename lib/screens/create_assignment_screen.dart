@@ -24,12 +24,14 @@ class CreateAssignmentScreen extends StatefulWidget {
     super.key,
     required this.tutorId,
     this.existingAssignment,
+    this.groupIds,
     this.preselectedCourseId,
     this.preselectedModuleId,
   });
 
   final String tutorId;
   final Assignment? existingAssignment;
+  final List<String>? groupIds;
   final String? preselectedCourseId;
   final String? preselectedModuleId;
 
@@ -263,14 +265,24 @@ class _CreateAssignmentScreenState extends State<CreateAssignmentScreen> {
   }) async {
     setState(() => _isCreating = true);
     try {
-      final Assignment updated = widget.existingAssignment!.copyWith(
-        title: title,
-        instructions: _instructionsController.text.trim(),
-        dueDate: _dueDate,
-        attachmentUrl: attachmentUrl,
-        attachmentType: attachmentType,
+      final Map<String, dynamic> changes = <String, dynamic>{
+        'title': title,
+        'instructions': _instructionsController.text.trim(),
+        'dueDate': _dueDate,
+      };
+      if (_pickedFilePath != null) {
+        changes['attachmentUrl'] = attachmentUrl;
+        changes['attachmentType'] = attachmentType;
+      }
+      final List<String> ids =
+          widget.groupIds ?? <String>[widget.existingAssignment!.id];
+      final bool ok = await classroom.updateAssignmentsForGroup(
+        ids: ids,
+        changes: changes,
       );
-      await classroom.updateAssignment(updated);
+      if (!ok) {
+        throw Exception(classroom.error ?? 'Update failed');
+      }
     } catch (error) {
       if (!mounted) return;
       setState(() {
@@ -337,7 +349,7 @@ class _CreateAssignmentScreenState extends State<CreateAssignmentScreen> {
           ? 'Edit assignment'
           : 'New assignment',
       subtitle: _isEdit
-          ? 'Edit this task for all students.'
+          ? 'Edit this task - each student gets the changes.'
           : 'Pick a destination, then choose who receives it.',
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,

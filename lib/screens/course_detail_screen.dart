@@ -1,12 +1,10 @@
-import 'dart:io';
+﻿import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:file_picker/file_picker.dart';
-import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
 import '../core/constants/cloudinary_config.dart';
-import '../core/theme/app_colors.dart';
 import '../models/assignment.dart';
 import '../models/classroom_module.dart';
 import '../models/course.dart';
@@ -15,9 +13,8 @@ import '../models/module_file.dart';
 import '../providers/auth_provider.dart';
 import '../providers/classroom_provider.dart';
 import '../services/cloudinary_service.dart';
+import '../widgets/assignment_checklist.dart';
 import '../widgets/confirm_dialog.dart';
-import '../widgets/status_badge.dart';
-import 'assignment_preview_screen.dart';
 import 'create_assignment_screen.dart';
 import 'create_exam_screen.dart';
 import 'exam_preview_screen.dart';
@@ -221,7 +218,7 @@ class _CourseDetailScreenState extends State<CourseDetailScreen> {
                           ),
                           for (final Assignment assignment
                               in moduleAssignments)
-                            _ModuleAssignmentTile(
+                            ModuleAssignmentChecklist(
                               assignment: assignment,
                               tutorId: tutorId,
                             ),
@@ -245,18 +242,22 @@ class _CourseDetailScreenState extends State<CourseDetailScreen> {
   }
 
   /// Fan-out writes one doc per student, so the same title appears once
-  /// per recipient; collapse to one row per title for the module card.
+  /// per recipient; collapse to one row per task for the module card.
   List<Assignment> _moduleAssignments(
     String moduleId,
     List<Assignment> all,
   ) {
-    final Set<String> seenTitles = <String>{};
+    final Set<String> seenKeys = <String>{};
     return all
         .where(
           (Assignment a) =>
               a.moduleId == moduleId && a.courseId == widget.course.id,
         )
-        .where((Assignment a) => seenTitles.add(a.title))
+        .where(
+          (Assignment a) => seenKeys.add(
+            '${a.courseId}|${a.moduleId}|${a.title}|${a.dueDate.toIso8601String()}',
+          ),
+        )
         .toList()
       ..sort((Assignment a, Assignment b) => a.dueDate.compareTo(b.dueDate));
   }
@@ -685,226 +686,6 @@ class _AddModuleDialogState extends State<_AddModuleDialog> {
               : const Text('Add'),
         ),
       ],
-    );
-  }
-}
-
-class _ModuleAssignmentTile extends StatefulWidget {
-  const _ModuleAssignmentTile({
-    required this.assignment,
-    required this.tutorId,
-  });
-
-  final Assignment assignment;
-  final String tutorId;
-
-  @override
-  State<_ModuleAssignmentTile> createState() => _ModuleAssignmentTileState();
-}
-
-class _ModuleAssignmentTileState extends State<_ModuleAssignmentTile> {
-  bool _expanded = false;
-  bool _loading = false;
-  bool _loaded = false;
-  List<({String uid, String name})> _students = <({String uid, String name})>[];
-  List<Assignment> _copies = <Assignment>[];
-
-  Future<void> _toggle() async {
-    setState(() => _expanded = !_expanded);
-    if (!_expanded || _loaded || _loading) return;
-    setState(() => _loading = true);
-    final ClassroomProvider classroom = context.read<ClassroomProvider>();
-    final List<({String uid, String name})> students =
-        await classroom.fetchStudentsForTutor(widget.tutorId);
-    final List<Assignment> all =
-        await classroom.fetchAssignmentsForTutor(widget.tutorId);
-    if (!mounted) return;
-    setState(() {
-      _loading = false;
-      _loaded = true;
-      _students = students;
-      _copies = all
-          .where(
-            (Assignment a) =>
-                a.courseId == widget.assignment.courseId &&
-                a.title == widget.assignment.title,
-          )
-          .toList(growable: false);
-    });
-  }
-
-  Assignment? _copyFor(String uid) {
-    for (final Assignment copy in _copies) {
-      if (copy.studentId == uid) return copy;
-    }
-    return null;
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final TextTheme text = Theme.of(context).textTheme;
-    final Assignment assignment = widget.assignment;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: <Widget>[
-        InkWell(
-          onTap: _toggle,
-          borderRadius: BorderRadius.circular(10),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 8),
-            child: Row(
-              children: <Widget>[
-                const Icon(
-                  Icons.assignment_outlined,
-                  size: 18,
-                  color: AppColors.inkSoft,
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: <Widget>[
-                      Text(
-                        assignment.title,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: text.bodyMedium?.copyWith(
-                          fontWeight: FontWeight.w600,
-                          color: AppColors.ink,
-                        ),
-                      ),
-                      Text(
-                        'Due ${DateFormat('d MMM').format(assignment.dueDate)}',
-                        style: text.bodySmall?.copyWith(color: AppColors.muted),
-                      ),
-                    ],
-                  ),
-                ),
-                IconButton(
-                  icon: const Icon(
-                    Icons.open_in_new,
-                    size: 16,
-                    color: AppColors.faint,
-                  ),
-                  padding: EdgeInsets.zero,
-                  constraints: const BoxConstraints(),
-                  visualDensity: VisualDensity.compact,
-                  onPressed: () => Navigator.of(context).push(
-                    MaterialPageRoute<void>(
-                      builder: (_) => AssignmentPreviewScreen(
-                        assignment: assignment,
-                        tutorId: widget.tutorId,
-                      ),
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 4),
-                Icon(
-                  _expanded ? Icons.expand_less : Icons.expand_more,
-                  size: 18,
-                  color: AppColors.faint,
-                ),
-              ],
-            ),
-          ),
-        ),
-        if (_expanded) _buildChecklist(text),
-      ],
-    );
-  }
-
-  Widget _buildChecklist(TextTheme text) {
-    if (_loading) {
-      return const Padding(
-        padding: EdgeInsets.symmetric(vertical: 8),
-        child: Center(
-          child: SizedBox(
-            width: 16,
-            height: 16,
-            child: CircularProgressIndicator(strokeWidth: 2),
-          ),
-        ),
-      );
-    }
-    if (_students.isEmpty) {
-      return Padding(
-        padding: const EdgeInsets.only(bottom: 8),
-        child: Text(
-          'No students yet.',
-          style: text.bodySmall?.copyWith(color: AppColors.muted),
-        ),
-      );
-    }
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 8, left: 28),
-      child: Column(
-        children: <Widget>[
-          for (final ({String uid, String name}) student in _students)
-            _StudentAssignmentRow(
-              name: student.name,
-              copy: _copyFor(student.uid),
-            ),
-        ],
-      ),
-    );
-  }
-}
-
-class _StudentAssignmentRow extends StatelessWidget {
-  const _StudentAssignmentRow({required this.name, required this.copy});
-
-  final String name;
-  final Assignment? copy;
-
-  @override
-  Widget build(BuildContext context) {
-    final TextTheme text = Theme.of(context).textTheme;
-    final Assignment? copy = this.copy;
-    if (copy == null) {
-      return Padding(
-        padding: const EdgeInsets.symmetric(vertical: 4),
-        child: Row(
-          children: <Widget>[
-            Expanded(
-              child: Text(
-                name,
-                style: text.bodySmall?.copyWith(color: AppColors.ink),
-              ),
-            ),
-            Text(
-              'Not assigned',
-              style: text.bodySmall?.copyWith(color: AppColors.muted),
-            ),
-          ],
-        ),
-      );
-    }
-    final String gradeLabel = copy.grade == null
-        ? ''
-        : ' · ${copy.grade! % 1 == 0 ? copy.grade!.toInt() : copy.grade}'
-              '/${copy.maxScore % 1 == 0 ? copy.maxScore.toInt() : copy.maxScore}';
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 4),
-      child: Row(
-        children: <Widget>[
-          Expanded(
-            child: Text(
-              name,
-              style: text.bodySmall?.copyWith(color: AppColors.ink),
-            ),
-          ),
-          if (copy.status == AssignmentStatus.graded)
-            Text(
-              gradeLabel.trim(),
-              style: text.bodySmall?.copyWith(
-                color: AppColors.forest,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-          const SizedBox(width: 8),
-          StatusBadge.fromStatus(copy.status.value),
-        ],
-      ),
     );
   }
 }

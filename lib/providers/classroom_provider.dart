@@ -403,6 +403,35 @@ class ClassroomProvider extends ChangeNotifier {
     }
   }
 
+  Future<bool> updateAssignmentsForGroup({
+    required List<String> ids,
+    required Map<String, dynamic> changes,
+  }) async {
+    try {
+      await _firestoreService.updateAssignmentsForGroup(ids, changes);
+      _error = null;
+      _notify();
+      return true;
+    } catch (error) {
+      _error = error.toString();
+      _notify();
+      return false;
+    }
+  }
+
+  Future<bool> deleteAssignmentsForGroup({required List<String> ids}) async {
+    try {
+      await _firestoreService.deleteAssignmentsForGroup(ids);
+      _error = null;
+      _notify();
+      return true;
+    } catch (error) {
+      _error = error.toString();
+      _notify();
+      return false;
+    }
+  }
+
   Future<void> createAssignment({
     required String tutorId,
     required String studentId,

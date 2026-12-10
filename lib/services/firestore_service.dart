@@ -239,6 +239,27 @@ class FirestoreService {
     await assignments.doc(assignmentId).delete();
   }
 
+  Future<void> updateAssignmentsForGroup(
+    List<String> ids,
+    Map<String, dynamic> changes,
+  ) async {
+    if (ids.isEmpty) return;
+    final WriteBatch batch = _firestore.batch();
+    for (final String id in ids) {
+      batch.update(assignments.doc(id), changes);
+    }
+    await batch.commit();
+  }
+
+  Future<void> deleteAssignmentsForGroup(List<String> ids) async {
+    if (ids.isEmpty) return;
+    final WriteBatch batch = _firestore.batch();
+    for (final String id in ids) {
+      batch.delete(assignments.doc(id));
+    }
+    await batch.commit();
+  }
+
   Stream<List<Exam>> watchExams(String tutorId) {
     return exams
         .where('tutorId', isEqualTo: tutorId)
