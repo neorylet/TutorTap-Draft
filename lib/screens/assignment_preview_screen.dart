@@ -4,10 +4,12 @@ import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../models/assignment.dart';
+import '../models/module_file.dart';
 import '../providers/classroom_provider.dart';
 import '../routing/app_routes.dart';
 import '../widgets/confirm_dialog.dart';
 import 'create_assignment_screen.dart';
+import 'document_view_screen.dart';
 import 'screen_scaffold.dart';
 
 class AssignmentPreviewScreen extends StatelessWidget {
@@ -107,8 +109,8 @@ class AssignmentPreviewScreen extends StatelessWidget {
               child: ListTile(
                 leading: Icon(attachmentIcon),
                 title: const Text('Attached file'),
-                trailing: const Icon(Icons.open_in_new),
-                onTap: () => _openAttachment(attachmentUrl),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => _openAttachment(context, assignment),
               ),
             ),
           ],
@@ -129,7 +131,23 @@ class AssignmentPreviewScreen extends StatelessWidget {
     );
   }
 
-  Future<void> _openAttachment(String url) async {
+  Future<void> _openAttachment(BuildContext context, Assignment assignment) async {
+    final String? url = assignment.attachmentUrl;
+    if (url == null) return;
+    if (assignment.attachmentType == 'pdf') {
+      await Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) => DocumentViewScreen(
+            file: ModuleFile(
+              url: url,
+              name: '${assignment.title}.pdf',
+              type: 'pdf',
+            ),
+          ),
+        ),
+      );
+      return;
+    }
     final Uri uri = Uri.parse(url);
     if (await canLaunchUrl(uri)) {
       await launchUrl(uri, mode: LaunchMode.externalApplication);
