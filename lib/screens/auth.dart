@@ -19,6 +19,7 @@ class _AuthScreenState extends State<AuthScreen> {
   final TextEditingController _emailController = TextEditingController();
   final TextEditingController _passwordController = TextEditingController();
   bool _registering = false;
+  bool _showAdminHint = false;
 
   @override
   void dispose() {
@@ -90,6 +91,26 @@ class _AuthScreenState extends State<AuthScreen> {
               style: Theme.of(context).textTheme.labelSmall
                   ?.copyWith(color: AppColors.muted),
             ),
+            const SizedBox(height: 8),
+            PillButton(
+              variant: PillButtonVariant.text,
+              label: 'Log in as admin',
+              onPressed: () {
+                setState(() {
+                  _registering = false;
+                  _showAdminHint = true;
+                });
+              },
+            ),
+            if (_showAdminHint)
+              Text(
+                'Admins sign in with the same email and password form.',
+                textAlign: TextAlign.center,
+                style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                      color: AppColors.muted,
+                      fontSize: 12,
+                    ),
+              ),
           ],
         ),
       ),

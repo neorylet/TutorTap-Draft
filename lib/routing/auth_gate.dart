@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../models/app_user.dart';
 import '../providers/auth_provider.dart';
 import '../routing/app_routes.dart';
+import '../screens/admin_review_screen.dart';
 import '../screens/auth.dart';
 import '../screens/onboarding.dart';
 import '../screens/role_select.dart';
@@ -51,6 +52,7 @@ class AuthGate extends StatelessWidget {
     return switch (user.role!) {
       UserRole.student => const StudentShell(),
       UserRole.tutor => const TutorShell(),
+      UserRole.admin => const AdminReviewScreen(),
     };
   }
 }

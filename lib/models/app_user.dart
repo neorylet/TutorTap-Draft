@@ -1,11 +1,12 @@
 import '../core/utils/firestore_value.dart';
 
-enum UserRole { student, tutor }
+enum UserRole { student, tutor, admin }
 
 extension UserRoleX on UserRole {
   String get value => switch (this) {
     UserRole.student => 'student',
     UserRole.tutor => 'tutor',
+    UserRole.admin => 'admin',
   };
 }
 
@@ -26,6 +27,7 @@ class AppUser {
       role = enumFrom<UserRole>(roleValue, <String, UserRole>{
         'student': UserRole.student,
         'tutor': UserRole.tutor,
+        'admin': UserRole.admin,
       }, UserRole.student);
     }
     return AppUser(

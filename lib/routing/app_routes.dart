@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../models/chat_args.dart';
 import '../models/course.dart';
+import '../screens/admin_review_screen.dart';
 import '../screens/assignment.dart';
 import '../screens/booking_detail.dart';
 import '../screens/bookings.dart';
@@ -67,6 +68,7 @@ abstract final class AppRoutes {
   static const String tutorProfileVerification = '/tutor-profile-settings';
   static const String tutorAvailability = '/tutor-availability';
   static const String courseDetail = '/course-detail';
+  static const String adminReview = '/adminReview';
 
   static final Map<String, WidgetBuilder> routes = <String, WidgetBuilder>{
     onboarding: (BuildContext context) => const OnboardingScreen(),
@@ -118,6 +120,7 @@ abstract final class AppRoutes {
       ),
     tutorAvailability: (BuildContext context) =>
         roleGuard(context, const TutorAvailabilityScreen()),
+    adminReview: (BuildContext context) => const AdminReviewScreen(),
     courseDetail: (BuildContext context) {
       final Course? course =
           ModalRoute.of(context)?.settings.arguments as Course?;
