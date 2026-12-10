@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../core/theme/app_colors.dart';
 
-enum PillButtonVariant { primary, secondary, text, amber }
+enum PillButtonVariant { primary, secondary, text, amber, danger }
 
 class PillButton extends StatelessWidget {
   const PillButton({
@@ -44,6 +44,11 @@ class PillButton extends StatelessWidget {
         AppColors.ochreSoft,
         AppColors.ochre,
         const BorderSide(color: AppColors.ochre),
+      ),
+      PillButtonVariant.danger => (
+        AppColors.danger,
+        AppColors.onForest,
+        BorderSide.none,
       ),
     };
 

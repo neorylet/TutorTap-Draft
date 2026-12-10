@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../core/theme/app_colors.dart';
 import '../models/app_user.dart';
 import '../providers/auth_provider.dart';
+import '../widgets/pill_button.dart';
 import 'screen_scaffold.dart';
 
 class StudentProfileScreen extends StatelessWidget {
@@ -56,14 +57,11 @@ class StudentProfileScreen extends StatelessWidget {
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: 48),
-            OutlinedButton.icon(
-              icon: const Icon(Icons.logout),
-              label: const Text('Sign out'),
+            PillButton(
+              label: 'Sign out',
+              icon: Icons.logout,
+              variant: PillButtonVariant.danger,
               onPressed: () => context.read<AuthProvider>().signOut(),
-              style: OutlinedButton.styleFrom(
-                foregroundColor: AppColors.danger,
-                side: const BorderSide(color: AppColors.danger),
-              ),
             ),
           ],
         ),
