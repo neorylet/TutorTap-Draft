@@ -16,6 +16,7 @@ import '../models/review.dart';
 import '../models/time_slot.dart';
 import '../models/tutor_private_profile.dart';
 import '../models/tutor_profile.dart';
+import '../models/verification_request.dart';
 
 class SlotAlreadyTakenException implements Exception {
   const SlotAlreadyTakenException([
@@ -764,6 +765,42 @@ class FirestoreService {
       'status': 'pending',
       'updatedAt': FieldValue.serverTimestamp(),
     }, SetOptions(merge: true));
+  }
+
+  Stream<List<VerificationRequest>> watchPendingVerificationRequests() {
+    return verificationRequests
+        .where('status', isEqualTo: 'pending')
+        .snapshots()
+        .map(
+          (QuerySnapshot<Map<String, dynamic>> snapshot) => snapshot.docs
+              .map(
+                (QueryDocumentSnapshot<Map<String, dynamic>> doc) =>
+                    VerificationRequest.fromMap(<String, dynamic>{
+                      ...doc.data(),
+                      'uid': doc.id,
+                    }),
+              )
+              .toList(growable: false),
+        );
+  }
+
+  Future<void> reviewVerificationRequest({
+    required String requestId,
+    required String tutorUid,
+    required String adminUid,
+    required bool approved,
+  }) async {
+    final WriteBatch batch = _firestore.batch();
+    batch.update(verificationRequests.doc(requestId), <String, dynamic>{
+      'status': approved ? 'approved' : 'rejected',
+      'reviewedBy': adminUid,
+      'reviewedAt': FieldValue.serverTimestamp(),
+      'updatedAt': FieldValue.serverTimestamp(),
+    });
+    batch.update(tutors.doc(tutorUid), <String, dynamic>{
+      'verificationStatus': approved ? 'verified' : 'rejected',
+    });
+    await batch.commit();
   }
 
   List<Booking> _bookingsFromSnapshot(

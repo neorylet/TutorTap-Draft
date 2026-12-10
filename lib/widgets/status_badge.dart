@@ -17,6 +17,7 @@ class StatusBadge extends StatelessWidget {
       'confirmed' ||
       'completed' ||
       'verified' ||
+      'approved' ||
       'online' ||
       'submitted' ||
       'graded' => StatusTone.positive,
