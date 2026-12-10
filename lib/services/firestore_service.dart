@@ -751,9 +751,12 @@ class FirestoreService {
 
   Future<void> requestTutorVerification(
     TutorProfile profile,
-    String recipientEmail,
-  ) {
-    return verificationRequests.doc(profile.uid).set(<String, dynamic>{
+    String recipientEmail, {
+    String? idDocumentUrl,
+    String? idDocumentType,
+    String? idDocumentPublicId,
+  }) {
+    final Map<String, dynamic> data = <String, dynamic>{
       'uid': profile.uid,
       'displayName': profile.displayName,
       'recipientEmail': recipientEmail,
@@ -764,7 +767,23 @@ class FirestoreService {
       'bio': profile.bio,
       'status': 'pending',
       'updatedAt': FieldValue.serverTimestamp(),
-    }, SetOptions(merge: true));
+    };
+    if (idDocumentUrl != null) data['idDocumentUrl'] = idDocumentUrl;
+    if (idDocumentType != null) data['idDocumentType'] = idDocumentType;
+    if (idDocumentPublicId != null) {
+      data['idDocumentPublicId'] = idDocumentPublicId;
+    }
+    return verificationRequests.doc(profile.uid).set(data, SetOptions(merge: true));
+  }
+
+  Future<VerificationRequest?> fetchVerificationRequest(String uid) async {
+    final DocumentSnapshot<Map<String, dynamic>> doc =
+        await verificationRequests.doc(uid).get();
+    if (!doc.exists) return null;
+    return VerificationRequest.fromMap(<String, dynamic>{
+      ...?doc.data(),
+      'uid': doc.id,
+    });
   }
 
   Stream<List<VerificationRequest>> watchPendingVerificationRequests() {

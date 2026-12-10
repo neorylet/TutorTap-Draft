@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
@@ -45,10 +47,22 @@ class _TutorProfileVerificationScreenState
   String? _avatarUrl;
   String _avatarPublicId = '';
 
+  String? _idDocumentUrl;
+  String? _idDocumentType;
+  String? _idDocumentPublicId;
+  String? _idDocumentName;
+  // Values from the previously saved request doc; used as display fallbacks
+  // while the tutor has not picked a new ID this session.
+  String? _existingIdUrl;
+  String? _existingIdType;
+  String? _existingIdName;
+  bool _pickedNewId = false;
+
   bool _initialized = false;
   bool _loading = true;
   bool _saving = false;
   bool _uploadingAvatar = false;
+  bool _uploadingId = false;
   String? _error;
 
   @override
@@ -93,11 +107,21 @@ class _TutorProfileVerificationScreenState
       final TutorProfile? profile = await firestore.fetchTutor(uid);
       final TutorPrivateProfile? privateProfile =
           await firestore.fetchTutorPrivate(uid);
+      final request = await firestore.fetchVerificationRequest(uid);
       if (!mounted) return;
       if (profile != null) _populate(profile);
       _privateProfile = privateProfile ??
           TutorPrivateProfile(uid: uid, meetingRoomInfo: '', contactEmail: email);
       _meetingRoomController.text = _privateProfile!.meetingRoomInfo;
+      if (request != null && request.hasIdDocument && !_pickedNewId) {
+        _existingIdUrl = request.idDocumentUrl;
+        _existingIdType = request.idDocumentType;
+        _existingIdName = request.idDocumentUrl!.split('/').last.split('?').first;
+        _idDocumentUrl = _existingIdUrl;
+        _idDocumentType = _existingIdType;
+        _idDocumentPublicId = request.idDocumentPublicId;
+        _idDocumentName = _existingIdName;
+      }
       setState(() {
         _profile = profile;
         _loading = false;
@@ -285,6 +309,67 @@ class _TutorProfileVerificationScreenState
     }
   }
 
+  Future<void> _pickIdDocument(AppUser user) async {
+    final ClassroomProvider classroom = context.read<ClassroomProvider>();
+    final ScaffoldMessengerState messenger = ScaffoldMessenger.of(context);
+    final PlatformFile? file = await FilePicker.pickFile(
+      type: FileType.custom,
+      allowedExtensions: const <String>['jpg', 'jpeg', 'png', 'pdf'],
+    );
+    final String? path = file?.path;
+    if (file == null || path == null || !mounted) return;
+    final int size = File(path).lengthSync();
+    if (size > 5 * 1024 * 1024) {
+      messenger.showSnackBar(
+        const SnackBar(content: Text('ID document must be 5 MB or smaller.')),
+      );
+      return;
+    }
+    setState(() {
+      _uploadingId = true;
+      _error = null;
+    });
+    try {
+      final result = await classroom.uploadFile(
+        filePath: path,
+        purpose: UploadPurpose.credential,
+        ownerId: user.uid,
+        fileName: file.name,
+      );
+      if (!mounted) return;
+      if (result == null) {
+        setState(() => _error = classroom.pendingUpload?.error ?? 'Upload failed.');
+        return;
+      }
+      final String ext = file.name.split('.').last.toLowerCase();
+      setState(() {
+        _idDocumentUrl = result.secureUrl;
+        _idDocumentPublicId = result.publicId;
+        _idDocumentType = ext == 'jpeg' ? 'jpg' : ext;
+        _idDocumentName = file.name;
+        _pickedNewId = true;
+      });
+      messenger.showSnackBar(
+        const SnackBar(content: Text('ID document uploaded.')),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _error = e.toString());
+    } finally {
+      if (mounted) setState(() => _uploadingId = false);
+    }
+  }
+
+  void _removeIdDocument() {
+    setState(() {
+      _idDocumentUrl = null;
+      _idDocumentType = null;
+      _idDocumentPublicId = null;
+      _idDocumentName = null;
+      _pickedNewId = false;
+    });
+  }
+
   Future<void> _submitApplication() async {
     final AppUser? user = context.read<AuthProvider>().currentUser;
     if (user == null) return;
@@ -298,7 +383,13 @@ class _TutorProfileVerificationScreenState
     try {
       final TutorProfile profile = _buildProfile(user);
       await firestore.saveTutorProfile(profile);
-      await firestore.requestTutorVerification(profile, user.email);
+      await firestore.requestTutorVerification(
+        profile,
+        user.email,
+        idDocumentUrl: _pickedNewId ? _idDocumentUrl : null,
+        idDocumentType: _pickedNewId ? _idDocumentType : null,
+        idDocumentPublicId: _pickedNewId ? _idDocumentPublicId : null,
+      );
       if (!mounted) return;
       setState(() => _profile = profile);
       messenger.showSnackBar(
@@ -332,7 +423,7 @@ class _TutorProfileVerificationScreenState
       return const Scaffold(body: Center(child: CircularProgressIndicator()));
     }
     final TutorProfile? profile = _profile;
-    final bool busy = _saving || _uploadingAvatar;
+    final bool busy = _saving || _uploadingAvatar || _uploadingId;
     final String status = profile?.verificationStatus.value ?? 'pending';
 
     return ScreenScaffold(
@@ -767,23 +858,73 @@ class _TutorProfileVerificationScreenState
   }
 
   Widget _verificationCard(String status, bool busy, AppUser? user) {
+    final TextTheme text = Theme.of(context).textTheme;
+    final String? shownUrl = _idDocumentUrl ?? _existingIdUrl;
+    final String? shownType = _idDocumentType ?? _existingIdType;
+    final String? shownName = _idDocumentName ?? _existingIdName;
+    final bool hasId = shownUrl != null && shownUrl.isNotEmpty;
+    final bool isImage = shownType == 'jpg' || shownType == 'png';
     return SectionCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
           Row(children: <Widget>[
             Expanded(
-                child: Text('Verification status',
-                    style: Theme.of(context).textTheme.titleMedium)),
+                child: Text('Verification status', style: text.titleMedium)),
             StatusBadge.fromStatus(status),
           ]),
-          const SizedBox(height: 8),
-          Text('Identity documents are not collected yet.',
-              style: Theme.of(context).textTheme.bodySmall),
+          const SizedBox(height: 10),
+          Text('Identity document', style: text.titleSmall),
+          const SizedBox(height: 4),
+          Text(
+            'Photo (JPG/PNG) or PDF, up to 5 MB. Admins see this when reviewing your application.',
+            style: text.bodySmall?.copyWith(color: AppColors.muted),
+          ),
+          const SizedBox(height: 10),
+          if (hasId)
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+              decoration: BoxDecoration(
+                color: AppColors.cardAlt,
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(color: AppColors.border),
+              ),
+              child: Row(
+                children: <Widget>[
+                  Icon(
+                    isImage ? Icons.image_outlined : Icons.picture_as_pdf_outlined,
+                    color: AppColors.forest,
+                    size: 20,
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      shownName ?? 'ID document',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: text.bodySmall?.copyWith(color: AppColors.ink),
+                    ),
+                  ),
+                  IconButton(
+                    icon: const Icon(Icons.close, size: 18),
+                    tooltip: 'Remove',
+                    constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
+                    onPressed: busy ? null : _removeIdDocument,
+                  ),
+                ],
+              ),
+            )
+          else
+            PillButton(
+              label: _uploadingId ? 'Uploading…' : 'Upload ID',
+              icon: Icons.upload_file_outlined,
+              variant: PillButtonVariant.secondary,
+              onPressed: busy || user == null ? null : () => _pickIdDocument(user),
+            ),
           if (status != 'verified') ...<Widget>[
             const SizedBox(height: 12),
             PillButton(
-              label: 'Submit tutor application',
+              label: _saving ? 'Submitting…' : 'Submit tutor application',
               variant: PillButtonVariant.amber,
               onPressed: busy || user == null ? null : _submitApplication,
             ),
