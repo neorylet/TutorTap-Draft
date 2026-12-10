@@ -85,6 +85,12 @@ class AuthService {
     }, SetOptions(merge: true));
   }
 
+  Future<void> updateDisplayName(String uid, String displayName) {
+    return _firestore.collection('users').doc(uid).set(<String, dynamic>{
+      'displayName': displayName,
+    }, SetOptions(merge: true));
+  }
+
   Future<AppUser> ensureUserDoc({
     required User user,
     String? displayName,

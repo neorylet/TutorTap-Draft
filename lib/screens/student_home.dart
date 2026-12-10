@@ -14,6 +14,7 @@ import '../providers/catalog_provider.dart';
 import '../providers/chat_provider.dart';
 import '../providers/classroom_provider.dart';
 import '../routing/app_routes.dart';
+import '../widgets/stat_tile.dart';
 import '../widgets/tutor_card.dart';
 import 'screen_scaffold.dart';
 
@@ -191,7 +192,7 @@ class _StudentHomeScreenState extends State<StudentHomeScreen> {
             Row(
               children: <Widget>[
                 Expanded(
-                  child: _StatTile(
+                  child: StatTile(
                     icon: Icons.calendar_month_outlined,
                     tint: AppColors.subjectTint('science'),
                     value: '${bookings.length}',
@@ -200,7 +201,7 @@ class _StudentHomeScreenState extends State<StudentHomeScreen> {
                 ),
                 const SizedBox(width: 10),
                 Expanded(
-                  child: _StatTile(
+                  child: StatTile(
                     icon: Icons.schedule_outlined,
                     tint: const SubjectTint(
                       bg: AppColors.ochreSoft,
@@ -216,7 +217,7 @@ class _StudentHomeScreenState extends State<StudentHomeScreen> {
             Row(
               children: <Widget>[
                 Expanded(
-                  child: _StatTile(
+                  child: StatTile(
                     icon: Icons.check_circle_outline_rounded,
                     tint: AppColors.subjectTint('math'),
                     value: '$completed',
@@ -225,7 +226,7 @@ class _StudentHomeScreenState extends State<StudentHomeScreen> {
                 ),
                 const SizedBox(width: 10),
                 Expanded(
-                  child: _StatTile(
+                  child: StatTile(
                     icon: Icons.timelapse_outlined,
                     tint: AppColors.subjectTint('english'),
                     value: hoursValue,
@@ -690,78 +691,6 @@ class _EmptyCard extends StatelessWidget {
               ),
               child: Text(actionLabel!),
             ),
-        ],
-      ),
-    );
-  }
-}
-
-class _StatTile extends StatelessWidget {
-  const _StatTile({
-    required this.icon,
-    required this.tint,
-    required this.value,
-    required this.label,
-  });
-
-  final IconData icon;
-  final SubjectTint tint;
-  final String value;
-  final String label;
-
-  @override
-  Widget build(BuildContext context) {
-    final TextTheme text = Theme.of(context).textTheme;
-    return Container(
-      height: 64,
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-      decoration: BoxDecoration(
-        color: AppColors.card,
-        border: Border.all(color: AppColors.border),
-        borderRadius: BorderRadius.circular(16),
-      ),
-      child: Row(
-        children: <Widget>[
-          Container(
-            width: 24,
-            height: 24,
-            decoration: BoxDecoration(
-              color: tint.bg,
-              borderRadius: BorderRadius.circular(6),
-            ),
-            child: Icon(icon, size: 14, color: tint.fg),
-          ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: <Widget>[
-                Text(
-                  value,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: text.titleMedium?.copyWith(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w700,
-                    color: AppColors.ink,
-                    height: 1.1,
-                  ),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: text.bodySmall?.copyWith(
-                    fontSize: 11.5,
-                    color: AppColors.muted,
-                    height: 1.1,
-                  ),
-                ),
-              ],
-            ),
-          ),
         ],
       ),
     );

@@ -94,6 +94,25 @@ class AuthProvider extends ChangeNotifier {
     }
   }
 
+  Future<void> updateDisplayName(String displayName) async {
+    final User? firebaseUser = _authService.currentUser;
+    if (firebaseUser == null) return;
+    _isLoading = true;
+    _error = null;
+    _notify();
+    try {
+      await _authService.updateDisplayName(firebaseUser.uid, displayName);
+      if (_currentUser != null) {
+        _currentUser = _currentUser!.copyWith(displayName: displayName);
+      }
+    } catch (error) {
+      _error = error.toString();
+    } finally {
+      _isLoading = false;
+      _notify();
+    }
+  }
+
   void clearError() {
     if (_error == null) return;
     _error = null;
