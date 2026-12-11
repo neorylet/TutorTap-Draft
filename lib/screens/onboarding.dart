@@ -1,4 +1,5 @@
-﻿import 'package:flutter/material.dart';
+﻿import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
 
 import '../core/theme/app_colors.dart';
 import '../core/theme/app_tokens.dart';
@@ -126,7 +127,11 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: <Widget>[
-                      _OnboardingDots(count: _pages.length, index: _index),
+                      _OnboardingDots(
+                        count: _pages.length,
+                        index: _index,
+                        position: _position,
+                      ),
                       const SizedBox(height: AppSpacing.lg + AppSpacing.xs),
                       PillButton(
                         label: 'Get started',
@@ -146,10 +151,15 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
 }
 
 class _OnboardingDots extends StatelessWidget {
-  const _OnboardingDots({required this.count, required this.index});
+  const _OnboardingDots({
+    required this.count,
+    required this.index,
+    required this.position,
+  });
 
   final int count;
   final int index;
+  final ValueListenable<double> position;
 
   Widget _row(double pos) {
     return Row(
@@ -171,5 +181,12 @@ class _OnboardingDots extends StatelessWidget {
   }
 
   @override
-  Widget build(BuildContext context) => _row(index.toDouble());
+  Widget build(BuildContext context) {
+    final bool reduced = MediaQuery.disableAnimationsOf(context);
+    if (reduced) return _row(index.toDouble());
+    return ValueListenableBuilder<double>(
+      valueListenable: position,
+      builder: (BuildContext context, double pos, Widget? child) => _row(pos),
+    );
+  }
 }
