@@ -1,9 +1,10 @@
-﻿import 'dart:math' as math;
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_tokens.dart';
+import '../onboarding_motion.dart';
 import '../onboarding_page.dart';
 
 class EverythingPage extends StatelessWidget {
@@ -29,10 +30,9 @@ class _EverythingArt extends StatefulWidget {
 }
 
 class _EverythingArtState extends State<_EverythingArt>
-    with TickerProviderStateMixin {
+    with TickerProviderStateMixin, PageActivityMixin<_EverythingArt> {
   late final AnimationController _entrance;
   late final AnimationController _float;
-  bool? _reduced;
 
   static const List<_MiniCardSpec> _cards = <_MiniCardSpec>[
     _MiniCardSpec(
@@ -60,21 +60,17 @@ class _EverythingArtState extends State<_EverythingArt>
     super.initState();
     _entrance = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 900),
+      duration: OnboardingMotion.listIntro,
     );
     _float = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 4600),
+      duration: OnboardingMotion.floatSlow,
     );
   }
 
   @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    final bool reduced = MediaQuery.of(context).disableAnimations;
-    if (reduced == _reduced) return;
-    _reduced = reduced;
-    if (reduced) {
+  void onPageActivated() {
+    if (reduceMotion) {
       _entrance.value = 1;
       _float.stop();
     } else {
@@ -83,6 +79,11 @@ class _EverythingArtState extends State<_EverythingArt>
         ..forward();
       _float.repeat();
     }
+  }
+
+  @override
+  void onPageSettledAway() {
+    if (!reduceMotion) _float.stop();
   }
 
   @override
@@ -147,13 +148,7 @@ class _MiniCard extends StatelessWidget {
         color: AppColors.card,
         borderRadius: BorderRadius.circular(AppRadius.lg),
         border: Border.all(color: AppColors.border),
-        boxShadow: const <BoxShadow>[
-          BoxShadow(
-            color: Color(0x101B2118),
-            blurRadius: 20,
-            offset: Offset(0, 8),
-          ),
-        ],
+        boxShadow: OnboardingStyle.soft,
       ),
       child: Row(
         children: <Widget>[
