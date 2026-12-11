@@ -1,10 +1,8 @@
-﻿import 'dart:math' as math;
-
 import 'package:flutter/material.dart';
 
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_tokens.dart';
-import '../../../widgets/clouds.dart';
+import '../onboarding_motion.dart';
 import '../onboarding_page.dart';
 
 class FindTutorPage extends StatelessWidget {
@@ -13,10 +11,10 @@ class FindTutorPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return const OnboardingPage(
-      eyebrow: 'Welcome to TutorTap',
-      title: 'Find a tutor who shows up.',
+      eyebrow: 'Find your tutor',
+      title: 'Learn from people who get you.',
       body:
-          'Pick a time that works, meet online, and keep every session, assignment and note in one calm place.',
+          'Browse verified tutors by subject, level and availability, and book a lesson in seconds.',
       art: _FindTutorArt(),
     );
   }
@@ -30,82 +28,104 @@ class _FindTutorArt extends StatefulWidget {
 }
 
 class _FindTutorArtState extends State<_FindTutorArt>
-    with TickerProviderStateMixin {
-  late final AnimationController _entrance;
+    with TickerProviderStateMixin, PageActivityMixin<_FindTutorArt> {
+  late final AnimationController _intro;
   late final AnimationController _float;
-  bool? _reduced;
 
   @override
   void initState() {
     super.initState();
-    _entrance = AnimationController(
+    _intro = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 700),
+      duration: OnboardingMotion.fanIntro,
     );
     _float = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 3200),
+      duration: OnboardingMotion.floatFan,
     );
   }
 
   @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    final bool reduced = MediaQuery.of(context).disableAnimations;
-    if (reduced == _reduced) return;
-    _reduced = reduced;
-    if (reduced) {
-      _entrance.value = 1;
+  void onPageActivated() {
+    if (reduceMotion) {
+      _intro.value = 1;
       _float.stop();
     } else {
-      _entrance.forward();
+      _intro
+        ..reset()
+        ..forward();
       _float.repeat();
     }
   }
 
   @override
+  void onPageSettledAway() {
+    if (!reduceMotion) _float.stop();
+  }
+
+  @override
   void dispose() {
-    _entrance.dispose();
+    _intro.dispose();
     _float.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(AppRadius.xl),
-      child: Container(
-        decoration: const BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: <Color>[AppColors.forestSoft, AppColors.page],
-          ),
-        ),
-        child: Stack(
-          fit: StackFit.expand,
-          children: <Widget>[
-            const Clouds(height: 300, opacity: .9),
-            Center(
-              child: AnimatedBuilder(
-                animation: Listenable.merge(<Listenable>[_entrance, _float]),
-                builder: (BuildContext context, Widget? child) {
-                  final double enter = Curves.easeOutCubic.transform(
-                    _entrance.value,
-                  );
-                  final double bob = math.sin(_float.value * math.pi * 2) * 6;
-                  return Opacity(
-                    opacity: enter.clamp(0.0, 1.0),
-                    child: Transform.translate(
-                      offset: Offset(0, (1 - enter) * 22 + bob),
-                      child: child,
-                    ),
-                  );
-                },
-                child: const _TutorPreviewCard(),
+    return AnimatedBuilder(
+      animation: Listenable.merge(<Listenable>[_intro, _float]),
+      builder: (BuildContext context, Widget? child) {
+        final double t = _intro.value;
+        final double float = _float.value;
+        final double bob =
+            (float < 0.5 ? float : 1 - float) * 2 * 6 - 3;
+        return Center(
+          child: Transform.translate(
+            offset: Offset(0, bob),
+            child: SizedBox(
+              width: 300,
+              height: 300,
+              child: Stack(
+                clipBehavior: Clip.none,
+                children: <Widget>[
+                  for (int i = 0; i < 3; i++)
+                    _fanCard(i, t, float),
+                ],
               ),
             ),
-          ],
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _fanCard(int i, double t, double float) {
+    final double start = 0.15 + i * 0.18;
+    final double enter = OnboardingMotion.stage(
+      t,
+      (start * OnboardingMotion.fanIntro.inMilliseconds).round(),
+      700,
+      OnboardingMotion.fanIntro.inMilliseconds,
+    );
+    final double eased = Curves.easeOutCubic.transform(enter);
+    final double bob =
+        (float < 0.5 ? float : 1 - float) * 2 * (4 + i * 2) - (4 + i * 2);
+
+    final List<double> xs = <double>[14, 150, 286];
+    final List<double> ys = <double>[150, 40, 150];
+    final List<double> rots = <double>[-0.10, 0.0, 0.10];
+
+    return Positioned(
+      left: xs[i] - 130,
+      top: ys[i] - 70,
+      child: Opacity(
+        opacity: eased,
+        child: Transform.translate(
+          offset: Offset((1 - eased) * 40, (1 - eased) * 30 + bob),
+          child: Transform.rotate(
+            angle: rots[i],
+            child: _TutorPreviewCard(index: i),
+          ),
         ),
       ),
     );
@@ -113,96 +133,135 @@ class _FindTutorArtState extends State<_FindTutorArt>
 }
 
 class _TutorPreviewCard extends StatelessWidget {
-  const _TutorPreviewCard();
+  const _TutorPreviewCard({required this.index});
+
+  final int index;
+
+  static const List<String> _names = <String>['Amara', 'Daniel', 'Lena'];
+  static const List<String> _subjects = <String>[
+    'Mathematics',
+    'English',
+    'Physics',
+  ];
+  static const List<String> _ratings = <String>['4.9', '4.8', '5.0'];
+  static const List<Color> _tints = <Color>[
+    AppColors.forestSoft,
+    AppColors.ochreSoft,
+    AppColors.cardAlt,
+  ];
 
   @override
   Widget build(BuildContext context) {
     final TextTheme text = Theme.of(context).textTheme;
     return Container(
-      width: 244,
-      padding: const EdgeInsets.all(AppSpacing.lg),
+      width: 260,
+      padding: const EdgeInsets.all(AppSpacing.md),
       decoration: BoxDecoration(
         color: AppColors.card,
         borderRadius: BorderRadius.circular(AppRadius.lg),
         border: Border.all(color: AppColors.border),
-        boxShadow: const <BoxShadow>[
-          BoxShadow(
-            color: Color(0x141B2118),
-            blurRadius: 28,
-            offset: Offset(0, 12),
-          ),
-        ],
+        boxShadow: OnboardingStyle.soft,
       ),
       child: Column(
-        mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
         children: <Widget>[
           Row(
             children: <Widget>[
               Container(
                 width: 44,
                 height: 44,
-                alignment: Alignment.center,
-                decoration: const BoxDecoration(
-                  color: AppColors.forestSoft,
+                decoration: BoxDecoration(
+                  color: _tints[index],
                   shape: BoxShape.circle,
                 ),
-                child: Text(
-                  'AR',
-                  style: text.labelLarge?.copyWith(
-                    color: AppColors.forest,
-                    fontWeight: FontWeight.w700,
-                  ),
+                child: Icon(
+                  Icons.person_rounded,
+                  color: AppColors.forest,
+                  size: 24,
                 ),
               ),
-              const SizedBox(width: AppSpacing.md),
+              const SizedBox(width: AppSpacing.sm),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: <Widget>[
                     Text(
-                      'Ana Reyes',
+                      _names[index],
                       style: text.titleMedium?.copyWith(
                         color: AppColors.ink,
                         fontWeight: FontWeight.w600,
                       ),
                     ),
-                    const SizedBox(height: 2),
                     Text(
-                      'Algebra A · 4.9',
+                      _subjects[index],
                       style: text.bodySmall?.copyWith(color: AppColors.muted),
+                    ),
+                  ],
+                ),
+              ),
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: AppSpacing.sm,
+                  vertical: 2,
+                ),
+                decoration: BoxDecoration(
+                  color: AppColors.forestSoft,
+                  borderRadius: BorderRadius.circular(AppRadius.pill),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: <Widget>[
+                    const Icon(
+                      Icons.star_rounded,
+                      size: 12,
+                      color: AppColors.ochre,
+                    ),
+                    const SizedBox(width: 2),
+                    Text(
+                      _ratings[index],
+                      style: text.labelSmall?.copyWith(
+                        color: AppColors.forest,
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
                   ],
                 ),
               ),
             ],
           ),
-          const SizedBox(height: AppSpacing.md),
+          const SizedBox(height: AppSpacing.sm),
           Row(
             children: <Widget>[
-              Text(
-                '₱450 / hour',
-                style: text.titleMedium?.copyWith(
-                  color: AppColors.forest,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-              const Spacer(),
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: AppSpacing.sm,
-                  vertical: 4,
-                ),
-                decoration: BoxDecoration(
-                  color: AppColors.forestSoft,
-                  borderRadius: BorderRadius.circular(AppRadius.pill),
-                ),
-                child: Text(
-                  'Open slot',
-                  style: text.labelSmall?.copyWith(color: AppColors.forest),
-                ),
-              ),
+              _chip('Verified', Icons.verified_rounded, AppColors.forest),
+              const SizedBox(width: AppSpacing.xs),
+              _chip('Available today', Icons.schedule_rounded, AppColors.muted),
             ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _chip(String label, IconData icon, Color color) {
+    return Container(
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.sm,
+        vertical: 4,
+      ),
+      decoration: BoxDecoration(
+        color: AppColors.page,
+        borderRadius: BorderRadius.circular(AppRadius.pill),
+        border: Border.all(color: AppColors.border),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: <Widget>[
+          Icon(icon, size: 12, color: color),
+          const SizedBox(width: 4),
+          Text(
+            label,
+            style: TextStyle(fontSize: 11, color: color),
           ),
         ],
       ),
