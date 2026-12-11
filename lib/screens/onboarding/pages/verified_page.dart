@@ -1,9 +1,10 @@
-﻿import 'dart:ui' show PathMetric;
+import 'dart:ui' show PathMetric;
 
 import 'package:flutter/material.dart';
 
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_tokens.dart';
+import '../onboarding_motion.dart';
 import '../onboarding_page.dart';
 
 class VerifiedPage extends StatelessWidget {
@@ -30,10 +31,9 @@ class _VerifiedArt extends StatefulWidget {
 }
 
 class _VerifiedArtState extends State<_VerifiedArt>
-    with TickerProviderStateMixin {
+    with TickerProviderStateMixin, PageActivityMixin<_VerifiedArt> {
   late final AnimationController _draw;
   late final AnimationController _pulse;
-  bool? _reduced;
 
   static const List<_CheckSpec> _checks = <_CheckSpec>[
     _CheckSpec('Identity reviewed', 'Checked before a profile goes live'),
@@ -46,21 +46,17 @@ class _VerifiedArtState extends State<_VerifiedArt>
     super.initState();
     _draw = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 1400),
+      duration: OnboardingMotion.base,
     );
     _pulse = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 2400),
+      duration: OnboardingMotion.pulse,
     );
   }
 
   @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    final bool reduced = MediaQuery.of(context).disableAnimations;
-    if (reduced == _reduced) return;
-    _reduced = reduced;
-    if (reduced) {
+  void onPageActivated() {
+    if (reduceMotion) {
       _draw.value = 1;
       _pulse.stop();
     } else {
@@ -69,6 +65,11 @@ class _VerifiedArtState extends State<_VerifiedArt>
         ..forward();
       _pulse.repeat();
     }
+  }
+
+  @override
+  void onPageSettledAway() {
+    if (!reduceMotion) _pulse.stop();
   }
 
   @override
@@ -147,27 +148,29 @@ class _VerifiedArtState extends State<_VerifiedArt>
                                 ),
                               ),
                               const SizedBox(width: AppSpacing.sm),
-                              Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                mainAxisSize: MainAxisSize.min,
-                                children: <Widget>[
-                                  Text(
-                                    _checks[i].title,
-                                    style: text.bodyMedium?.copyWith(
-                                      fontSize: 12.5,
-                                      fontWeight: FontWeight.w600,
-                                      color: AppColors.ink,
+                              Flexible(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: <Widget>[
+                                    Text(
+                                      _checks[i].title,
+                                      style: text.bodyMedium?.copyWith(
+                                        fontSize: 12.5,
+                                        fontWeight: FontWeight.w600,
+                                        color: AppColors.ink,
+                                      ),
                                     ),
-                                  ),
-                                  const SizedBox(height: 2),
-                                  Text(
-                                    _checks[i].subtitle,
-                                    style: text.bodySmall?.copyWith(
-                                      fontSize: 11,
-                                      color: AppColors.muted,
+                                    const SizedBox(height: 2),
+                                    Text(
+                                      _checks[i].subtitle,
+                                      style: text.bodySmall?.copyWith(
+                                        fontSize: 11,
+                                        color: AppColors.muted,
+                                      ),
                                     ),
-                                  ),
-                                ],
+                                  ],
+                                ),
                               ),
                             ],
                           ),
@@ -218,6 +221,16 @@ class _ShieldPainter extends CustomPainter {
         ..style = PaintingStyle.stroke
         ..strokeWidth = 2.5
         ..color = AppColors.forest.withValues(alpha: (1 - ring) * 0.25),
+    );
+
+    // Warm glow behind the shield, strongest just after the check lands.
+    final double glow = (1 - (progress - 0.85).abs() / 0.15).clamp(0.0, 1.0);
+    canvas.drawCircle(
+      Offset(w / 2, h * .52),
+      w * .46,
+      Paint()
+        ..color = AppColors.ochre.withValues(alpha: glow * 0.16)
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 18),
     );
 
     canvas.drawPath(shield, Paint()..color = AppColors.card);
