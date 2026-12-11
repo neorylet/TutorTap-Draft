@@ -2,6 +2,7 @@
 
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_tokens.dart';
+import '../onboarding_motion.dart';
 import '../onboarding_page.dart';
 
 class BookingPage extends StatelessWidget {
@@ -12,8 +13,7 @@ class BookingPage extends StatelessWidget {
     return const OnboardingPage(
       eyebrow: 'Booking',
       title: 'Book in seconds.',
-      body:
-          'Choose a slot, confirm, and it is yours. No calls, no back-and-forth.',
+      body: 'Choose a slot, confirm, and it is yours. No calls, no back-and-forth.',
       art: _BookingArt(),
     );
   }
@@ -27,9 +27,8 @@ class _BookingArt extends StatefulWidget {
 }
 
 class _BookingArtState extends State<_BookingArt>
-    with SingleTickerProviderStateMixin {
+    with SingleTickerProviderStateMixin, PageActivityMixin<_BookingArt> {
   late final AnimationController _cycle;
-  bool? _reduced;
 
   static const List<String> _days = <String>['Mon 24', 'Tue 25', 'Wed 26'];
   static const List<String> _slots = <String>[
@@ -46,22 +45,25 @@ class _BookingArtState extends State<_BookingArt>
     super.initState();
     _cycle = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 3600),
+      duration: OnboardingMotion.bookingCycle,
     );
   }
 
   @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    final bool reduced = MediaQuery.of(context).disableAnimations;
-    if (reduced == _reduced) return;
-    _reduced = reduced;
-    if (reduced) {
+  void onPageActivated() {
+    if (reduceMotion) {
       _cycle.stop();
       _cycle.value = .99;
     } else {
-      _cycle.repeat();
+      _cycle
+        ..reset()
+        ..forward();
     }
+  }
+
+  @override
+  void onPageSettledAway() {
+    if (!reduceMotion) _cycle.stop();
   }
 
   @override
@@ -76,63 +78,82 @@ class _BookingArtState extends State<_BookingArt>
     return AnimatedBuilder(
       animation: _cycle,
       builder: (BuildContext context, Widget? child) {
-        final int step = (_cycle.value * 3).floor().clamp(0, 2);
-        final double local = ((_cycle.value * 3) % 1).clamp(0.0, 1.0);
+        final double t = _cycle.value;
+        final int totalMs = OnboardingMotion.bookingCycle.inMilliseconds;
+        final double cycleT =
+            ((t * totalMs - OnboardingMotion.bookingIntro.inMilliseconds) /
+                    (totalMs - OnboardingMotion.bookingIntro.inMilliseconds))
+                .clamp(0.0, 1.0);
+
+        final int step = (cycleT * 3).floor().clamp(0, 2);
+        final double local = ((cycleT * 3) % 1).clamp(0.0, 1.0);
         final bool booked = step == 2;
 
         return Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: <Widget>[
+            // Days rise in one after another.
             Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: <Widget>[
                 for (int i = 0; i < _days.length; i++)
-                  Container(
-                    margin: const EdgeInsets.symmetric(horizontal: 4),
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: AppSpacing.md,
-                      vertical: AppSpacing.sm,
-                    ),
-                    decoration: BoxDecoration(
-                      color: i == 2 ? AppColors.forestSoft : AppColors.card,
-                      border: Border.all(color: AppColors.border),
-                      borderRadius: BorderRadius.circular(AppRadius.pill),
-                    ),
-                    child: Text(
-                      _days[i],
-                      style: text.labelMedium?.copyWith(
-                        color: i == 2 ? AppColors.forest : AppColors.muted,
-                        fontWeight: i == 2 ? FontWeight.w600 : FontWeight.w400,
+                  _rise(
+                    OnboardingMotion.stage(t, 80 + i * 120, 360, totalMs),
+                    Container(
+                      margin: const EdgeInsets.symmetric(horizontal: 4),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: AppSpacing.md,
+                        vertical: AppSpacing.sm,
+                      ),
+                      decoration: BoxDecoration(
+                        color: i == 2 ? AppColors.forestSoft : AppColors.card,
+                        border: Border.all(color: AppColors.border),
+                        borderRadius: BorderRadius.circular(AppRadius.pill),
+                      ),
+                      child: Text(
+                        _days[i],
+                        style: text.labelMedium?.copyWith(
+                          color: i == 2 ? AppColors.forest : AppColors.muted,
+                          fontWeight: i == 2
+                              ? FontWeight.w600
+                              : FontWeight.w400,
+                        ),
                       ),
                     ),
                   ),
               ],
             ),
             const SizedBox(height: AppSpacing.lg),
+            // Slots cascade in, then the booking cycle takes over.
             Wrap(
               alignment: WrapAlignment.center,
               spacing: AppSpacing.sm,
               runSpacing: AppSpacing.sm,
               children: <Widget>[
                 for (int i = 0; i < _slots.length; i++)
-                  AnimatedContainer(
-                    duration: const Duration(milliseconds: 220),
-                    curve: Curves.easeOut,
-                    width: 96,
-                    height: 40,
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(
-                      color: i <= step ? AppColors.forest : AppColors.card,
-                      border: Border.all(
-                        color: i <= step ? AppColors.forest : AppColors.border,
+                  _rise(
+                    OnboardingMotion.stage(t, 260 + i * 70, 360, totalMs),
+                    AnimatedContainer(
+                      duration: const Duration(milliseconds: 220),
+                      curve: Curves.easeOut,
+                      width: 96,
+                      height: 40,
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        color: i <= step ? AppColors.forest : AppColors.card,
+                        border: Border.all(
+                          color: i <= step
+                              ? AppColors.forest
+                              : AppColors.border,
+                        ),
+                        borderRadius: BorderRadius.circular(AppRadius.pill),
                       ),
-                      borderRadius: BorderRadius.circular(AppRadius.pill),
-                    ),
-                    child: Text(
-                      _slots[i],
-                      style: text.labelMedium?.copyWith(
-                        color: i <= step ? AppColors.onForest : AppColors.ink,
-                        fontWeight: FontWeight.w600,
+                      child: Text(
+                        _slots[i],
+                        style: text.labelMedium?.copyWith(
+                          color: i <= step ? AppColors.onForest : AppColors.ink,
+                          fontWeight: FontWeight.w600,
+                        ),
                       ),
                     ),
                   ),
@@ -179,6 +200,16 @@ class _BookingArtState extends State<_BookingArt>
           ],
         );
       },
+    );
+  }
+
+  Widget _rise(double t, Widget child) {
+    return Opacity(
+      opacity: t,
+      child: Transform.translate(
+        offset: Offset(0, (1 - t) * OnboardingMotion.riseDistance),
+        child: child,
+      ),
     );
   }
 }
