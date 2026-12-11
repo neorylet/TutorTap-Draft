@@ -42,13 +42,57 @@ class _CallScreenState extends State<CallScreen> {
       isAudioMuted: false,
     );
     try {
-      await JitsiMeetWrapper.joinMeeting(
+      final JitsiMeetingResponse response = await JitsiMeetWrapper.joinMeeting(
         options: options,
         listener: JitsiMeetingListener(
-          onConferenceTerminated: (String url, Object? error) => _close(),
-          onClosed: _close,
+          onOpened: () => debugPrint('[CALL] event: onOpened'),
+          onConferenceWillJoin: (String url) =>
+              debugPrint('[CALL] event: onConferenceWillJoin'),
+          onConferenceJoined: (String url) =>
+              debugPrint('[CALL] event: onConferenceJoined'),
+          onConferenceTerminated: (String url, Object? error) {
+            debugPrint('[CALL] event: onConferenceTerminated error=$error');
+            _close();
+          },
+          onAudioMutedChanged: (bool isMuted) =>
+              debugPrint('[CALL] event: onAudioMutedChanged isMuted=$isMuted'),
+          onVideoMutedChanged: (bool isMuted) =>
+              debugPrint('[CALL] event: onVideoMutedChanged isMuted=$isMuted'),
+          onScreenShareToggled: (String participantId, bool isSharing) =>
+              debugPrint('[CALL] event: onScreenShareToggled'),
+          onParticipantJoined: (
+            String? email,
+            String? name,
+            String? role,
+            String? participantId,
+          ) => debugPrint('[CALL] event: onParticipantJoined name=$name'),
+          onParticipantLeft: (String? participantId) =>
+              debugPrint('[CALL] event: onParticipantLeft'),
+          onParticipantsInfoRetrieved: (
+            Map<String, dynamic> participantsInfo,
+            String requestId,
+          ) => debugPrint('[CALL] event: onParticipantsInfoRetrieved'),
+          onChatMessageReceived: (
+            String senderId,
+            String message,
+            bool isPrivate,
+          ) => debugPrint('[CALL] event: onChatMessageReceived'),
+          onChatToggled: (bool isOpen) =>
+              debugPrint('[CALL] event: onChatToggled isOpen=$isOpen'),
+          onClosed: () {
+            debugPrint('[CALL] event: onClosed');
+            _close();
+          },
         ),
       );
+      debugPrint(
+        '[CALL] response: isSuccess=${response.isSuccess} '
+        'message=${response.message} error=${response.error}',
+      );
+      if (!response.isSuccess) {
+        if (mounted) setState(() => _joinFailed = true);
+        return;
+      }
       _close();
     } catch (error) {
       debugPrint('[CALL] join failed: $error');
@@ -95,9 +139,8 @@ class _CallScreenState extends State<CallScreen> {
       body: Center(
         child: Text(
           'Starting session…',
-          style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                color: AppColors.muted,
-              ),
+          style: Theme.of(context).textTheme.bodyMedium
+              ?.copyWith(color: AppColors.muted),
         ),
       ),
     );
