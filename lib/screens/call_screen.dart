@@ -40,6 +40,7 @@ class _CallScreenState extends State<CallScreen> {
       isAudioOnly: false,
       isVideoMuted: false,
       isAudioMuted: false,
+      featureFlags: const <String, Object?>{'lobby.enabled': false},
     );
     try {
       final JitsiMeetingResponse response = await JitsiMeetWrapper.joinMeeting(
