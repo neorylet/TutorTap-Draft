@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+
 import '../core/theme/app_colors.dart';
+
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -101,7 +103,7 @@ class _SessionTile extends StatelessWidget {
                 ),
                 const SizedBox(height: 3),
                 Text(
-                  statusParts.join(' Ã¢â€Â¬Ã¢â€¢â€“ '),
+                  statusParts.join(' \u00B7 '),
                   style: Theme.of(context).textTheme.bodySmall?.copyWith(
                     color: entry.isBooked
                         ? Theme.of(context).colorScheme.primary
@@ -159,7 +161,7 @@ class _ExamListTile extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: <Widget>[
                       Text(
-                        '${exam.title} Ã¢â€Â¬Ã¢â€¢â€“ ${exam.questions.length} questions',
+                        '${exam.title} \u00B7 ${exam.questions.length} questions',
                       ),
                       if (exam.dueDate != null)
                         Text(
@@ -242,8 +244,8 @@ class _AssignmentGroupTileState extends State<_AssignmentGroupTile> {
     if (!_expanded || _loaded || _loading) return;
     setState(() => _loading = true);
     final ClassroomProvider classroom = context.read<ClassroomProvider>();
-    final List<({String uid, String name})> students =
-        await classroom.fetchStudentsForTutor(widget.tutorId);
+    final List<({String uid, String name})> students = await classroom
+        .fetchStudentsForTutor(widget.tutorId);
     if (!mounted) return;
     setState(() {
       _loading = false;
@@ -255,8 +257,9 @@ class _AssignmentGroupTileState extends State<_AssignmentGroupTile> {
   String _aggregateStatus() {
     final List<Assignment> copies = widget.copies;
     if (copies.isEmpty) return widget.assignment.status.value;
-    final bool allGraded =
-        copies.every((Assignment a) => a.status == AssignmentStatus.graded);
+    final bool allGraded = copies.every(
+      (Assignment a) => a.status == AssignmentStatus.graded,
+    );
     if (allGraded) return AssignmentStatus.graded.value;
     final bool allSubmitted = copies.every(
       (Assignment a) =>
@@ -306,7 +309,9 @@ class _AssignmentGroupTileState extends State<_AssignmentGroupTile> {
                         const SizedBox(height: 2),
                         Text(
                           subtitle,
-                          style: text.bodySmall?.copyWith(color: AppColors.muted),
+                          style: text.bodySmall?.copyWith(
+                            color: AppColors.muted,
+                          ),
                         ),
                       ],
                     ),
@@ -545,12 +550,15 @@ class _TutorClassroomScreenState extends State<TutorClassroomScreen> {
                           for (final Assignment a in assignments) {
                             final String key =
                                 '${a.title}|${a.courseId ?? ''}|${a.moduleId ?? ''}|${a.dueDate.toIso8601String()}';
-                            grouped.putIfAbsent(key, () => <Assignment>[]).add(a);
+                            grouped
+                                .putIfAbsent(key, () => <Assignment>[])
+                                .add(a);
                           }
                           final List<List<Assignment>> groups =
-                              grouped.values.toList(growable: false)
-                                ..sort((List<Assignment> a, List<Assignment> b) =>
-                                    a.first.dueDate.compareTo(b.first.dueDate));
+                              grouped.values.toList(growable: false)..sort(
+                                (List<Assignment> a, List<Assignment> b) =>
+                                    a.first.dueDate.compareTo(b.first.dueDate),
+                              );
                           return ListView.builder(
                             itemCount: groups.length,
                             itemBuilder: (BuildContext context, int index) {
@@ -560,7 +568,8 @@ class _TutorClassroomScreenState extends State<TutorClassroomScreen> {
                                 assignment: assignment,
                                 copies: group,
                                 tutorId: user?.uid ?? '',
-                                onOpenAttachment: assignment.attachmentUrl == null
+                                onOpenAttachment:
+                                    assignment.attachmentUrl == null
                                     ? null
                                     : () => _openAttachment(
                                         assignment.attachmentUrl!,
@@ -578,10 +587,11 @@ class _TutorClassroomScreenState extends State<TutorClassroomScreen> {
                                     ),
                                   ),
                                 ),
-                                onDelete: () => _showDeleteAssignmentGroupDialog(
-                                  context,
-                                  group,
-                                ),
+                                onDelete: () =>
+                                    _showDeleteAssignmentGroupDialog(
+                                      context,
+                                      group,
+                                    ),
                               );
                             },
                           );
@@ -880,8 +890,11 @@ class _TutorClassroomScreenState extends State<TutorClassroomScreen> {
     BuildContext context,
     List<Assignment> group,
   ) async {
-    final ClassroomProvider classroomProvider = context.read<ClassroomProvider>();
-    final ScaffoldMessengerState scaffoldMessenger = ScaffoldMessenger.of(context);
+    final ClassroomProvider classroomProvider = context
+        .read<ClassroomProvider>();
+    final ScaffoldMessengerState scaffoldMessenger = ScaffoldMessenger.of(
+      context,
+    );
     final Assignment first = group.first;
     final bool? confirmed = await showDialog<bool>(
       context: context,
@@ -907,14 +920,20 @@ class _TutorClassroomScreenState extends State<TutorClassroomScreen> {
     }
   }
 
-  Future<void> _openAttachment(String url, {String? type, String? title}) async {
+  Future<void> _openAttachment(
+    String url, {
+    String? type,
+    String? title,
+  }) async {
     if ((type ?? '').toLowerCase() == 'pdf') {
       await Navigator.of(context).push(
         MaterialPageRoute<void>(
           builder: (_) => DocumentViewScreen(
             file: ModuleFile(
               url: url,
-              name: (title == null || title.isEmpty) ? 'attachment.pdf' : '.pdf',
+              name: (title == null || title.isEmpty)
+                  ? 'attachment.pdf'
+                  : '.pdf',
               type: 'pdf',
             ),
           ),
