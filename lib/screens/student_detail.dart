@@ -145,9 +145,7 @@ class _StudentDetailScreenState extends State<StudentDetailScreen> {
   Widget build(BuildContext context) {
     return ScreenScaffold(
       title: _studentName,
-      subtitle: _studentId.isEmpty
-          ? 'Student profile'
-          : 'ID: ${_studentId.substring(0, _studentId.length > 8 ? 8 : _studentId.length)}',
+      subtitle: 'Student profile',
       actions: <Widget>[
         IconButton(
           tooltip: 'Message',
