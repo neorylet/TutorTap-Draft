@@ -186,60 +186,69 @@ class _TutorDashboardScreenState extends State<TutorDashboardScreen> {
               average: avg,
             ),
             const SizedBox(height: 18),
-            Text('Today\'s sessions', style: text.titleLarge),
-            const SizedBox(height: 10),
-            if (today.isEmpty)
+            if (upcoming.isEmpty) ...<Widget>[
+              Text('Upcoming', style: text.titleLarge),
+              const SizedBox(height: 10),
               const EmptyHint(
                 icon: Icons.event_available_outlined,
-                title: 'No sessions today',
-                message: 'Upcoming sessions will appear here.',
-              )
-            else
-              ...today.map(
-                (Booking booking) => Padding(
-                  padding: const EdgeInsets.only(bottom: 8),
-                  child: _SessionRow(
-                    booking: booking,
-                    trailing: booking.canBeCompleted
-                        ? _SmallAction(
-                            label: _completing.contains(booking.id) ? 'Saving...' : 'Complete',
-                            primary: true,
-                            onTap: _completing.contains(booking.id)
-                                ? null
-                                : () => _markComplete(booking),
-                          )
-                        : StatusBadge.fromStatus(booking.status.value),
-                    onTap: () => Navigator.of(context).pushNamed(
-                      AppRoutes.bookingDetail,
-                      arguments: booking,
+                title: 'No upcoming sessions',
+                message: 'Your booked sessions will appear here.',
+                center: true,
+              ),
+            ] else ...<Widget>[
+              Text('Today\'s sessions', style: text.titleLarge),
+              const SizedBox(height: 10),
+              if (today.isEmpty)
+                const EmptyHint(
+                  icon: Icons.event_available_outlined,
+                  title: 'No sessions today',
+                  message: 'Upcoming sessions will appear here.',
+                )
+              else
+                ...today.map(
+                  (Booking booking) => Padding(
+                    padding: const EdgeInsets.only(bottom: 8),
+                    child: _SessionRow(
+                      booking: booking,
+                      trailing: booking.canBeCompleted
+                          ? _SmallAction(
+                              label: _completing.contains(booking.id)
+                                  ? 'Saving...'
+                                  : 'Complete',
+                              primary: true,
+                              onTap: _completing.contains(booking.id)
+                                  ? null
+                                  : () => _markComplete(booking),
+                            )
+                          : StatusBadge.fromStatus(booking.status.value),
+                      onTap: () => Navigator.of(context).pushNamed(
+                        AppRoutes.bookingDetail,
+                        arguments: booking,
+                      ),
                     ),
                   ),
                 ),
-              ),
-            if (pending.isNotEmpty) ...<Widget>[
-              const SizedBox(height: 10),
-              Text('Pending requests', style: text.titleLarge),
-              const SizedBox(height: 10),
-              ...pending.map(
-                (Booking booking) => Padding(
-                  padding: const EdgeInsets.only(bottom: 8),
-                  child: _SessionRow(
-                    booking: booking,
-                    trailing: StatusBadge.fromStatus(booking.status.value),
-                    onTap: () => Navigator.of(context).pushNamed(
-                      AppRoutes.bookingDetail,
-                      arguments: booking,
+              if (pending.isNotEmpty) ...<Widget>[
+                const SizedBox(height: 10),
+                Text('Pending requests', style: text.titleLarge),
+                const SizedBox(height: 10),
+                ...pending.map(
+                  (Booking booking) => Padding(
+                    padding: const EdgeInsets.only(bottom: 8),
+                    child: _SessionRow(
+                      booking: booking,
+                      trailing: StatusBadge.fromStatus(booking.status.value),
+                      onTap: () => Navigator.of(context).pushNamed(
+                        AppRoutes.bookingDetail,
+                        arguments: booking,
+                      ),
                     ),
                   ),
                 ),
-              ),
-            ],
-            const SizedBox(height: 10),
-            Text('Upcoming', style: text.titleLarge),
-            const SizedBox(height: 10),
-            if (upcoming.isEmpty)
-              const EmptyHint(message: 'No upcoming sessions.')
-            else
+              ],
+              const SizedBox(height: 10),
+              Text('Upcoming', style: text.titleLarge),
+              const SizedBox(height: 10),
               ...upcoming.take(6).map(
                     (Booking booking) => Padding(
                       padding: const EdgeInsets.only(bottom: 8),
@@ -253,6 +262,7 @@ class _TutorDashboardScreenState extends State<TutorDashboardScreen> {
                       ),
                     ),
                   ),
+            ],
             const SizedBox(height: 12),
             PillButton(
               label: 'Open classroom',
