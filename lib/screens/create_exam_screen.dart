@@ -7,6 +7,7 @@ import '../models/question.dart';
 import '../providers/classroom_provider.dart';
 import '../widgets/due_date_tile.dart';
 import 'screen_scaffold.dart';
+
 class CreateExamScreen extends StatefulWidget {
   const CreateExamScreen({
     super.key,
@@ -325,7 +326,7 @@ class _QuestionCard extends StatelessWidget {
                         decoration: InputDecoration(
                           labelText: 'Option ${optionIndex + 1}',
                           border: const OutlineInputBorder(),
-                          suffixText: isSelected ? ' âœ“' : null,
+                          suffixText: isSelected ? ' \u2713' : null,
                         ),
                         onChanged: (_) => onTextChanged(),
                       ),
@@ -340,5 +341,3 @@ class _QuestionCard extends StatelessWidget {
     );
   }
 }
-
-
