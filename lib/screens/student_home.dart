@@ -79,6 +79,17 @@ class _StudentHomeScreenState extends State<StudentHomeScreen> {
             )
             .toList()
           ..sort((Booking a, Booking b) => a.slotStart.compareTo(b.slotStart));
+    final List<Booking> cancelledToday =
+        bookings
+            .where(
+              (Booking b) =>
+                  b.slotStart.year == now.year &&
+                  b.slotStart.month == now.month &&
+                  b.slotStart.day == now.day &&
+                  b.isCancelled,
+            )
+            .toList()
+          ..sort((Booking a, Booking b) => a.slotStart.compareTo(b.slotStart));
     final List<Booking> upcoming =
         bookings.where((Booking b) => b.isUpcoming).toList()
           ..sort((Booking a, Booking b) => a.slotStart.compareTo(b.slotStart));
@@ -120,6 +131,20 @@ class _StudentHomeScreenState extends State<StudentHomeScreen> {
       if (diff >= 0 && diff < 7) weekSessionCounts[diff] += 1;
     }
 
+    final String greeting;
+    if (today.isNotEmpty) {
+      greeting =
+          'You have ${today.length} session${today.length == 1 ? '' : 's'} today';
+    } else if (cancelledToday.isNotEmpty) {
+      greeting = 'Your session today was cancelled.';
+    } else if (bookings.isEmpty) {
+      greeting = 'Nothing booked yet \u2014 find your first tutor.';
+    } else if (upcoming.isEmpty) {
+      greeting = 'No sessions today \u2014 book your next one.';
+    } else {
+      greeting = 'No sessions today. A good day to plan ahead.';
+    }
+
     return ScreenScaffold(
       showBack: false,
       showAppBar: false,
@@ -144,11 +169,7 @@ class _StudentHomeScreenState extends State<StudentHomeScreen> {
                       ),
                       const SizedBox(height: 4),
                       Text(
-                        today.isNotEmpty
-                            ? 'You have ${today.length} session${today.length == 1 ? '' : 's'} today'
-                            : upcoming.isEmpty
-                            ? 'Nothing booked yet — find your first tutor.'
-                            : 'No sessions today. A good day to plan ahead.',
+                        greeting,
                         style: text.bodySmall?.copyWith(
                           fontSize: 11.5,
                           color: AppColors.muted,
@@ -729,7 +750,8 @@ class _WeekStrip extends StatelessWidget {
               letter: _weekdayLetters[i],
               day: days[i],
               sessionCount: sessionCounts[i],
-              isToday: days[i].year == today.year &&
+              isToday:
+                  days[i].year == today.year &&
                   days[i].month == today.month &&
                   days[i].day == today.day,
               text: text,
