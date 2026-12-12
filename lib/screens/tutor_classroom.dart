@@ -743,16 +743,10 @@ class _TutorClassroomScreenState extends State<TutorClassroomScreen> {
     }
 
     if (entries.isEmpty) {
-      return const Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: <Widget>[
-          EmptyHint(message: 'No sessions yet.'),
-          Text(
-            'Add availability to see your sessions here.',
-            textAlign: TextAlign.center,
-            style: TextStyle(fontSize: 12, color: AppColors.muted),
-          ),
-        ],
+      return const EmptyHint(
+        center: true,
+        message: 'No sessions yet.',
+        subtitle: 'Add availability to see your sessions here.',
       );
     }
 

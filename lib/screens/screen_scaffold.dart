@@ -121,18 +121,23 @@ class EmptyHint extends StatelessWidget {
     required this.message,
     this.icon = Icons.inbox_outlined,
     this.title,
+    this.subtitle,
+    this.center = false,
   });
 
   final String message;
   final IconData icon;
   final String? title;
+  final String? subtitle;
+  final bool center;
 
   @override
   Widget build(BuildContext context) {
     final TextTheme text = Theme.of(context).textTheme;
-    return Padding(
+    final Widget content = Padding(
       padding: const EdgeInsets.symmetric(vertical: 28),
       child: Column(
+        mainAxisSize: MainAxisSize.min,
         children: <Widget>[
           Container(
             width: 56,
@@ -157,8 +162,20 @@ class EmptyHint extends StatelessWidget {
             textAlign: TextAlign.center,
             style: text.bodySmall?.copyWith(color: AppColors.muted),
           ),
+          if (subtitle != null) ...<Widget>[
+            const SizedBox(height: 4),
+            Text(
+              subtitle!,
+              textAlign: TextAlign.center,
+              style: text.bodySmall?.copyWith(color: AppColors.muted),
+            ),
+          ],
         ],
       ),
     );
+    if (center) {
+      return Center(child: content);
+    }
+    return content;
   }
 }

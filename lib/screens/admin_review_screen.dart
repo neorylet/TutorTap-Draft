@@ -51,12 +51,23 @@ class _AdminReviewScreenState extends State<AdminReviewScreen> {
           if (snap.connectionState == ConnectionState.waiting) {
             return const Center(child: CircularProgressIndicator());
           }
+          if (snap.hasError) {
+            debugPrint('[ADMIN] verification queue stream failed: ${snap.error}');
+            return const EmptyHint(
+              center: true,
+              icon: Icons.error_outline,
+              title: 'Could not load the queue',
+              message: 'Check your connection and try again.',
+            );
+          }
           final List<VerificationRequest> items = snap.data ?? const <VerificationRequest>[];
           if (items.isEmpty) {
             return const EmptyHint(
               title: 'Queue is clear',
-              message: 'Pending tutor applications appear here.',
+              message: 'No tutor applications are waiting for review.',
+              subtitle: 'New applications will appear here as soon as a tutor submits one.',
               icon: Icons.verified_outlined,
+              center: true,
             );
           }
           return ListView.separated(
