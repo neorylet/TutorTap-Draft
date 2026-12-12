@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
@@ -364,7 +364,7 @@ class _Composer extends StatelessWidget {
                   textInputAction: TextInputAction.newline,
                   onChanged: (_) => onChanged(),
                   decoration: InputDecoration(
-                    hintText: 'Write a messageâ€¦',
+                    hintText: 'Write a message\u2026',
                     filled: true,
                     fillColor: AppColors.cardAlt,
                     border: OutlineInputBorder(
