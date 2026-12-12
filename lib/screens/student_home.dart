@@ -568,19 +568,15 @@ class _DueSoonRow extends StatelessWidget {
       dueColor = AppColors.muted;
     }
 
-    return Material(
-      color: AppColors.card,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(14),
-        side: const BorderSide(color: AppColors.border),
-      ),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(14),
-        onTap: () =>
-            Navigator.of(context)
-                .pushNamed(AppRoutes.assignment, arguments: assignment),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 10),
+    return SectionCard(
+      padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 10),
+      child: Material(
+        type: MaterialType.transparency,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(AppRadius.lg),
+          onTap: () =>
+              Navigator.of(context)
+                  .pushNamed(AppRoutes.assignment, arguments: assignment),
           child: Row(
             children: <Widget>[
               Container(
