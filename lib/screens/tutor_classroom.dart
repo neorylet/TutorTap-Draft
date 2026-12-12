@@ -68,12 +68,15 @@ class _SessionTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final List<String> statusParts = <String>[entry.status];
-    if (entry.statusDetail != null && entry.statusDetail!.isNotEmpty) {
-      statusParts.add(entry.statusDetail!);
-    }
+    final String primary;
     if (entry.studentName != null && entry.studentName!.isNotEmpty) {
-      statusParts.add(entry.studentName!);
+      if (entry.status == 'Cancelled') {
+        primary = '${entry.status} \u00B7 ${entry.studentName}';
+      } else {
+        primary = '${entry.status} with ${entry.studentName}';
+      }
+    } else {
+      primary = entry.status;
     }
 
     final Widget card = SectionCard(
@@ -103,13 +106,20 @@ class _SessionTile extends StatelessWidget {
                 ),
                 const SizedBox(height: 3),
                 Text(
-                  statusParts.join(' \u00B7 '),
+                  primary,
                   style: Theme.of(context).textTheme.bodySmall?.copyWith(
                     color: entry.isBooked
                         ? Theme.of(context).colorScheme.primary
                         : AppColors.forest,
                   ),
                 ),
+                if (entry.statusDetail != null &&
+                    entry.statusDetail!.isNotEmpty)
+                  Text(
+                    entry.statusDetail!,
+                    style: Theme.of(context).textTheme.bodySmall
+                        ?.copyWith(color: AppColors.muted),
+                  ),
               ],
             ),
           ),
@@ -686,22 +696,41 @@ class _TutorClassroomScreenState extends State<TutorClassroomScreen> {
           status: slot.isBooked ? 'Booked' : 'Open',
           isBooked: slot.isBooked,
           studentName: null,
-          statusDetail: null,
+          statusDetail: slot.isBooked ? 'No booking record' : null,
           booking: null,
         ),
       );
     }
 
     for (final Booking booking in tutorBookings) {
+      final String humanizedStatus;
+      final String? detail;
+      if (booking.isCompleted) {
+        humanizedStatus = 'Completed';
+        detail = null;
+      } else if (booking.isCancelled) {
+        humanizedStatus = 'Cancelled';
+        detail = booking.cancellationSummary.isEmpty
+            ? null
+            : booking.cancellationSummary;
+      } else if (booking.isRescheduled) {
+        humanizedStatus = 'Booked';
+        detail = booking.rescheduleSummary.isEmpty
+            ? null
+            : booking.rescheduleSummary;
+      } else {
+        humanizedStatus = 'Booked';
+        detail = null;
+      }
       entries.add(
         _SessionEntry(
           time: booking.slotStart,
           courseId: booking.courseId,
           courseTitle: titleFor(booking.courseId),
-          status: 'Booked',
+          status: humanizedStatus,
           isBooked: true,
           studentName: booking.studentName,
-          statusDetail: booking.status.value,
+          statusDetail: detail,
           booking: booking,
         ),
       );
