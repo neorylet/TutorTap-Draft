@@ -710,9 +710,14 @@ class _TutorClassroomScreenState extends State<TutorClassroomScreen> {
         detail = null;
       } else if (booking.isCancelled) {
         humanizedStatus = 'Cancelled';
-        detail = booking.cancellationSummary.isEmpty
-            ? null
-            : booking.cancellationSummary;
+        final String summary = booking.cancellationSummary;
+        if (summary.isEmpty) {
+          detail = null;
+        } else if (summary.startsWith('Cancelled by ')) {
+          detail = summary.substring(14);
+        } else {
+          detail = summary;
+        }
       } else if (booking.isRescheduled) {
         humanizedStatus = 'Booked';
         detail = booking.rescheduleSummary.isEmpty
