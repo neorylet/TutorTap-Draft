@@ -1,4 +1,4 @@
-﻿import 'dart:io';
+import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:file_picker/file_picker.dart';
@@ -13,6 +13,7 @@ import '../models/module_file.dart';
 import '../providers/auth_provider.dart';
 import '../providers/classroom_provider.dart';
 import '../services/cloudinary_service.dart';
+import '../core/utils/pluralize.dart';
 import '../widgets/assignment_checklist.dart';
 import '../widgets/confirm_dialog.dart';
 import 'create_assignment_screen.dart';
@@ -392,7 +393,9 @@ class _CourseDetailScreenState extends State<CourseDetailScreen> {
               ...unattachedExams.map(
                 (Exam exam) => ListTile(
                   title: Text(exam.title),
-                  subtitle: Text('${exam.questions.length} questions'),
+                  subtitle: Text(
+                    '${exam.questions.length} ${pluralize(exam.questions.length, 'question')}',
+                  ),
                   onTap: () => Navigator.of(dialogContext).pop(exam.id),
                 ),
               ),

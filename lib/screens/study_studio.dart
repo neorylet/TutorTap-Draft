@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../models/app_user.dart';
 import '../models/flashcard_deck.dart';
 import '../models/mock_exam.dart';
+import '../core/utils/pluralize.dart';
 import '../providers/auth_provider.dart';
 import '../providers/study_provider.dart';
 import '../routing/app_routes.dart';
@@ -130,7 +131,7 @@ class _StudyStudioScreenState extends State<StudyStudioScreen> {
                                 Text(exam.title, style: Theme.of(context).textTheme.titleMedium),
                                 const SizedBox(height: 4),
                                 Text(
-                                  '${exam.questions.length} questions · ${exam.timeLimitMin} min',
+                                  '${exam.questions.length} ${pluralize(exam.questions.length, 'question')} \u00B7 ${exam.timeLimitMin} min',
                                   style: Theme.of(context).textTheme.bodySmall,
                                 ),
                               ],

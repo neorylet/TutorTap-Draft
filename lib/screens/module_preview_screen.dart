@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
 import '../core/utils/module_file_icon.dart';
+import '../core/utils/pluralize.dart';
 import '../models/assignment.dart';
 import '../models/classroom_module.dart';
 import '../models/exam.dart';
@@ -214,7 +215,7 @@ class ModulePreviewScreen extends StatelessWidget {
                       const SizedBox(height: 8),
                       if (attachedExam != null) ...<Widget>[
                         Text(
-                          '${attachedExam.title} · ${attachedExam.questions.length} questions',
+                          '${attachedExam.title} \u00B7 ${attachedExam.questions.length} ${pluralize(attachedExam.questions.length, 'question')}',
                         ),
                         if (attachedExam.dueDate != null)
                           Text(
@@ -528,7 +529,7 @@ class ModulePreviewScreen extends StatelessWidget {
               final Exam exam = availableExams[index];
               return ListTile(
                 title: Text(
-                  '${exam.title} · ${exam.questions.length} questions',
+                  '${exam.title} \u00B7 ${exam.questions.length} ${pluralize(exam.questions.length, 'question')}',
                 ),
                 onTap: () => Navigator.of(dialogContext).pop(exam.id),
               );

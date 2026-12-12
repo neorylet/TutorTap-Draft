@@ -24,6 +24,7 @@ import '../widgets/course_module_picker.dart';
 import '../widgets/labeled_fields_dialog.dart';
 import '../widgets/segmented_control.dart';
 import '../widgets/status_badge.dart';
+import '../core/utils/pluralize.dart';
 import '../models/module_file.dart';
 import 'create_assignment_screen.dart';
 import 'document_view_screen.dart';
@@ -171,7 +172,7 @@ class _ExamListTile extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: <Widget>[
                       Text(
-                        '${exam.title} \u00B7 ${exam.questions.length} questions',
+                        '${exam.title} \u00B7 ${exam.questions.length} ${pluralize(exam.questions.length, 'question')}',
                       ),
                       if (exam.dueDate != null)
                         Text(

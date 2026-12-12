@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 
 import '../core/theme/app_colors.dart';
 import '../core/theme/app_tokens.dart';
+import '../core/utils/pluralize.dart';
 import '../models/app_user.dart';
 import '../models/assignment.dart';
 import '../models/booking.dart';
@@ -134,7 +135,7 @@ class _StudentHomeScreenState extends State<StudentHomeScreen> {
     final String greeting;
     if (today.isNotEmpty) {
       greeting =
-          'You have ${today.length} session${today.length == 1 ? '' : 's'} today';
+          'You have ${today.length} ${pluralize(today.length, 'session')} today';
     } else if (cancelledToday.isNotEmpty) {
       greeting = 'Your session today was cancelled.';
     } else if (bookings.isEmpty) {
@@ -497,7 +498,7 @@ class _NextSessionRow extends StatelessWidget {
               ),
               const SizedBox(height: 4),
               Text(
-                '${DateFormat('h:mm a').format(booking.slotStart)} · $when',
+                '${DateFormat('h:mm a').format(booking.slotStart)} \u00B7 $when',
                 style: text.bodySmall?.copyWith(
                   fontSize: 11,
                   color: AppColors.muted,
@@ -560,7 +561,7 @@ class _DueSoonRow extends StatelessWidget {
       dueColor = AppColors.ochre;
     } else if (dayDelta < 0) {
       final int daysAgo = dayDelta.abs();
-      dueText = 'overdue · $daysAgo day${daysAgo == 1 ? '' : 's'} ago';
+      dueText = 'overdue \u00B7 $daysAgo day${daysAgo == 1 ? '' : 's'} ago';
       dueColor = AppColors.danger;
     } else {
       dueText = 'due ${DateFormat('EEE, d MMM').format(local)}';

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../models/exam.dart';
+import '../core/utils/pluralize.dart';
 import '../routing/app_routes.dart';
 import '../widgets/pill_button.dart';
 import 'screen_scaffold.dart';
@@ -27,7 +28,11 @@ class ExamIntroScreen extends StatelessWidget {
           SectionCard(
             child: Column(
               children: <Widget>[
-                _Fact(icon: Icons.help_outline, label: '${exam.questions.length} questions'),
+                _Fact(
+                  icon: Icons.help_outline,
+                  label:
+                      '${exam.questions.length} ${pluralize(exam.questions.length, 'question')}',
+                ),
                 const SizedBox(height: 12),
                 _Fact(icon: Icons.timer_outlined, label: '${exam.timeLimitMin} minutes'),
                 const SizedBox(height: 12),

@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
 import '../core/theme/app_colors.dart';
+import '../core/utils/pluralize.dart';
 import '../models/app_user.dart';
 import '../models/booking.dart';
 import '../providers/auth_provider.dart';
@@ -145,7 +146,7 @@ class _TutorDashboardScreenState extends State<TutorDashboardScreen> {
       title: 'Hi, ${user?.displayName.split(' ').first ?? 'tutor'}',
       subtitle: today.isEmpty
           ? 'No sessions today.'
-          : 'You have ${today.length} session${today.length == 1 ? '' : 's'} today',
+          : 'You have ${today.length} ${pluralize(today.length, 'session')} today',
       showBack: false,
       actions: <Widget>[
         Stack(
